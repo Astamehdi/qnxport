@@ -1,10 +1,10 @@
 # QNX 8.0 portability report — linux-daemon
 
-Generated 2026-12-11T15:35:45.735Z by qnxport.
+Generated 2026-12-11T15:47:12.587Z by qnxport.
 
 | Metric | Value |
 | --- | --- |
-| Readiness score | **4/100** |
+| Readiness score | **1/100** |
 | Estimated effort | ~64 h |
 | Source files | 5 |
 | Lines of code | 248 |
@@ -63,9 +63,9 @@ Triggered by: `systemd`
 - **Hits:** 2 (shared code)
 - **Locations:** src/watch.c:13, src/watch.c:19
 - **Symbol:** `inotify_init1(`
-- **QNX 8.0 equivalent:** ionotify() on the path, or devctl() notices from the resource manager
-- **Why:** inotify is a Linux-specific filesystem notification API. On QNX you watch a path with ionotify() and receive events as pulses, or query the resource manager with devctl().
-- **Reference:** QNX Programmer's Guide: ionotify(), sigevent
+- **QNX 8.0 equivalent:** ionotify() for device/resource-manager fds; stat() polling for plain directories
+- **Why:** inotify is a Linux-specific filesystem notification API with no direct QNX equivalent. ionotify() reports readiness on resource-manager and device descriptors, not on ordinary files, so watching a directory means polling with stat() or writing a resource manager.
+- **Reference:** QNX Programmer's Guide: ionotify(), resource managers
 - **Confidence:** high
 
 ### BLOCKER — signalfd is not available on QNX
@@ -122,7 +122,7 @@ Triggered by: `systemd`
 
 1. **epoll is not available on QNX** — poll()/select(), or ionotify() + MsgReceive() on a channel
 2. **Linux kernel header included** — remove the include and use the QNX equivalent
-3. **inotify is not available on QNX** — ionotify() on the path, or devctl() notices from the resource manager
+3. **inotify is not available on QNX** — ionotify() for device/resource-manager fds; stat() polling for plain directories
 4. **signalfd is not available on QNX** — sigevent with SIGEV_PULSE, sigwaitinfo(), or a signal thread
 5. **systemd APIs do not exist on QNX** — a startup script in the .build file, or a resource manager
 6. **timerfd is not available on QNX** — timer_create() with SIGEV_PULSE, or a periodic pulse from TimerTimeout()

@@ -1,14 +1,14 @@
 {
   "project": "libuv-1.48.0",
   "root": "C:\\Users\\PC\\AppData\\Local\\Temp\\libuv-1.48.0",
-  "generatedAt": "2026-12-11T15:41:30.972Z",
+  "generatedAt": "2026-12-11T15:48:00.041Z",
   "files": 152,
   "loc": 49992,
   "buildSystems": [
     "CMakeLists.txt",
     "configure.ac"
   ],
-  "score": 82,
+  "score": 65,
   "effortHours": 61,
   "counts": {
     "blocker": 6,

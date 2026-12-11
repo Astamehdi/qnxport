@@ -1,0 +1,217 @@
+{
+  "project": "curl-curl-8_5_0",
+  "root": "C:\\Users\\PC\\AppData\\Local\\Temp\\curl-curl-8_5_0",
+  "generatedAt": "2026-12-11T15:47:12.466Z",
+  "files": 441,
+  "loc": 164178,
+  "buildSystems": [
+    "CMakeLists.txt",
+    "configure.ac"
+  ],
+  "score": 80,
+  "effortHours": 18.5,
+  "counts": {
+    "blocker": 1,
+    "high": 1,
+    "medium": 0,
+    "low": 1
+  },
+  "scopes": {
+    "shared": 7,
+    "backend": 0
+  },
+  "arch": [
+    {
+      "id": "kernel-introspection",
+      "needs": [
+        "procfs",
+        "sysfs"
+      ],
+      "threshold": 1,
+      "title": "It reads kernel state straight out of /proc or /sys",
+      "detail": "QNX exposes far less of both. Anything parsed from /proc/<pid>/*, /proc/net/* or /sys/class/* has to be re-sourced from pidin, devctl() on the device node, or a small resource manager of your own.",
+      "matched": [
+        "sysfs"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <linux/tcp.h",
+      "file": "lib/cf-socket.c",
+      "line": 34,
+      "scope": "shared",
+      "snippet": "#include <linux/tcp.h>",
+      "count": 4,
+      "shared": 4,
+      "backend": 0,
+      "locations": [
+        "lib/cf-socket.c:34",
+        "lib/connect.c:34",
+        "lib/sendf.c:32",
+        "lib/setopt.c:34"
+      ],
+      "sharedLocations": [
+        "lib/cf-socket.c:34",
+        "lib/connect.c:34",
+        "lib/sendf.c:32",
+        "lib/setopt.c:34"
+      ]
+    },
+    {
+      "rule": "sysfs",
+      "severity": "high",
+      "confidence": "high",
+      "title": "/sys does not exist on QNX",
+      "qnx": "devctl() DCMD_* commands on the device node",
+      "why": "There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.",
+      "docs": "QNX Programmer's Guide: devctl()",
+      "symbol": "/sys/",
+      "file": "lib/config-plan9.h",
+      "line": 28,
+      "scope": "shared",
+      "snippet": "#define CURL_CA_BUNDLE \"/sys/lib/tls/ca.pem\"",
+      "count": 2,
+      "shared": 2,
+      "backend": 0,
+      "locations": [
+        "lib/config-plan9.h:28",
+        "lib/config-plan9.h:29"
+      ],
+      "sharedLocations": [
+        "lib/config-plan9.h:28",
+        "lib/config-plan9.h:29"
+      ]
+    },
+    {
+      "rule": "fork",
+      "severity": "low",
+      "confidence": "medium",
+      "title": "fork() works but posix_spawn() is preferred on QNX",
+      "qnx": "posix_spawn() / spawn()",
+      "why": "fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.",
+      "docs": "QNX Programmer's Guide: posix_spawn()",
+      "symbol": "fork()",
+      "file": "lib/curl_ntlm_wb.c",
+      "line": 200,
+      "scope": "shared",
+      "snippet": "child_pid = fork();",
+      "count": 1,
+      "shared": 1,
+      "backend": 0,
+      "locations": [
+        "lib/curl_ntlm_wb.c:200"
+      ],
+      "sharedLocations": [
+        "lib/curl_ntlm_wb.c:200"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <linux/tcp.h",
+      "file": "lib/cf-socket.c",
+      "line": 34,
+      "scope": "shared",
+      "snippet": "#include <linux/tcp.h>"
+    },
+    {
+      "rule": "sysfs",
+      "severity": "high",
+      "confidence": "high",
+      "title": "/sys does not exist on QNX",
+      "qnx": "devctl() DCMD_* commands on the device node",
+      "why": "There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.",
+      "docs": "QNX Programmer's Guide: devctl()",
+      "symbol": "/sys/",
+      "file": "lib/config-plan9.h",
+      "line": 28,
+      "scope": "shared",
+      "snippet": "#define CURL_CA_BUNDLE \"/sys/lib/tls/ca.pem\""
+    },
+    {
+      "rule": "sysfs",
+      "severity": "high",
+      "confidence": "high",
+      "title": "/sys does not exist on QNX",
+      "qnx": "devctl() DCMD_* commands on the device node",
+      "why": "There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.",
+      "docs": "QNX Programmer's Guide: devctl()",
+      "symbol": "/sys/",
+      "file": "lib/config-plan9.h",
+      "line": 29,
+      "scope": "shared",
+      "snippet": "#define CURL_CA_PATH \"/sys/lib/tls\""
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <linux/tcp.h",
+      "file": "lib/connect.c",
+      "line": 34,
+      "scope": "shared",
+      "snippet": "#include <linux/tcp.h>"
+    },
+    {
+      "rule": "fork",
+      "severity": "low",
+      "confidence": "medium",
+      "title": "fork() works but posix_spawn() is preferred on QNX",
+      "qnx": "posix_spawn() / spawn()",
+      "why": "fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.",
+      "docs": "QNX Programmer's Guide: posix_spawn()",
+      "symbol": "fork()",
+      "file": "lib/curl_ntlm_wb.c",
+      "line": 200,
+      "scope": "shared",
+      "snippet": "child_pid = fork();"
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <linux/tcp.h",
+      "file": "lib/sendf.c",
+      "line": 32,
+      "scope": "shared",
+      "snippet": "#include <linux/tcp.h>"
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <linux/tcp.h",
+      "file": "lib/setopt.c",
+      "line": 34,
+      "scope": "shared",
+      "snippet": "#include <linux/tcp.h>"
+    }
+  ]
+}

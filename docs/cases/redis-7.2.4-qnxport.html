@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>qnxport — redis-7.2.4</title>
+<style>
+  :root{
+    --bg:#080b11; --panel:#0f141c; --panel2:#131a24; --line:#1e2733; --line2:#2a3547;
+    --ink:#e8eef6; --dim:#93a1b5; --faint:#5d6b80;
+    --accent:#3ddad7; --accent-dim:#1b4a4a;
+    --red:#ff6b5e; --orange:#ffa14a; --yellow:#e5c158; --green:#4ec98a;
+    --ring:339.29;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(61,218,215,.10), transparent 60%),
+      radial-gradient(800px 500px at 88% 0%, rgba(120,90,255,.08), transparent 55%),
+      var(--bg);
+    font:14px/1.6 ui-sans-serif,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; padding-bottom:60px;
+  }
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{width:min(1120px,100%);margin:0 auto;padding:0 22px}
+
+  /* top bar */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    backdrop-filter:blur(14px) saturate(140%);
+    background:rgba(8,11,17,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar .inner{display:flex;align-items:center;gap:14px;height:56px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em;font-size:15px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px rgba(61,218,215,.75);animation:pulse 2.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+  .brand span{color:var(--accent)}
+  .sep{color:var(--faint)}
+  .crumb{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stamp{margin-left:auto;color:var(--faint);font-size:12px}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:264px 1fr;gap:18px;margin-top:26px}
+  @media(max-width:820px){.hero{grid-template-columns:1fr}}
+  .card{
+    position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;padding:20px;
+    animation:rise .55s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .card:nth-child(2){animation-delay:.07s}
+  .card:nth-child(3){animation-delay:.14s}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* score ring */
+  .scorecard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+  .ringwrap{position:relative;width:176px;height:176px}
+  .ringwrap svg{transform:rotate(-90deg)}
+  .ring-bg{stroke:#1b2431}
+  .ring-fg{
+    stroke:url(#grad);stroke-linecap:round;
+    stroke-dasharray:var(--ring);stroke-dashoffset:var(--ring);
+    transition:stroke-dashoffset 1.35s cubic-bezier(.22,.8,.24,1);
+  }
+  .ringcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .scoren{font-size:52px;font-weight:680;line-height:1;letter-spacing:-.035em}
+  .scoren small{font-size:15px;font-weight:450;color:var(--faint);letter-spacing:0}
+  .band{margin-top:7px;font-size:11.5px;color:var(--dim);max-width:170px}
+  .risk{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+  .risk b{color:var(--ink);font-weight:600;letter-spacing:.02em;text-transform:none}
+
+  /* metrics */
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:640px){.metrics{grid-template-columns:repeat(2,1fr)}}
+  .metric{background:#0c1119;border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+  .metric .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .metric .v{font-size:19px;font-weight:600;margin-top:4px;letter-spacing:-.02em}
+  .metric .v em{font-style:normal;font-size:12px;color:var(--faint);font-weight:400;margin-left:3px}
+
+  /* chips */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 2px}
+  .chip{
+    cursor:pointer;border:1px solid var(--line2);background:#0b1017;color:var(--dim);
+    padding:7px 12px;border-radius:999px;font-size:12px;font-weight:500;
+    transition:transform .16s ease,border-color .16s ease,background .16s ease,color .16s ease;
+  }
+  .chip:hover{transform:translateY(-1px);border-color:var(--accent-dim);color:var(--ink)}
+  .chip.on{background:rgba(61,218,215,.12);border-color:rgba(61,218,215,.45);color:var(--accent)}
+  .chip .n{opacity:.65;margin-left:6px}
+  .chip.b.on{background:rgba(255,107,94,.13);border-color:rgba(255,107,94,.45);color:var(--red)}
+  .chip.h.on{background:rgba(255,161,74,.13);border-color:rgba(255,161,74,.45);color:var(--orange)}
+  .chip.m.on{background:rgba(229,193,88,.13);border-color:rgba(229,193,88,.45);color:var(--yellow)}
+  .chip.l.on{background:rgba(78,201,138,.13);border-color:rgba(78,201,138,.45);color:var(--green)}
+
+  /* section title */
+  h2.sec{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:34px 0 12px;display:flex;align-items:center;gap:10px}
+  h2.sec:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--line2),transparent)}
+
+  /* architecture */
+  .arch{display:grid;gap:12px}
+  .acard{
+    position:relative;background:linear-gradient(180deg,#101821,#0d131b);
+    border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 20px;overflow:hidden;
+    animation:rise .5s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .acard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),#2a6fd6)}
+  .acard:after{content:"";position:absolute;left:-40px;top:-40px;width:160px;height:160px;background:radial-gradient(circle,rgba(61,218,215,.16),transparent 65%);pointer-events:none}
+  .acard h3{margin:0 0 6px;font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+  .acard p{margin:0;color:#c3cfdd;font-size:13px}
+  .trig{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--faint)}
+  .trig code{background:#0a0f16;border:1px solid var(--line);color:var(--dim);padding:2px 7px;border-radius:6px;font-size:11px}
+
+  /* findings */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .item{
+    background:linear-gradient(180deg,#101720,#0c1219);
+    border:1px solid var(--line);border-radius:13px;padding:16px 18px;margin-bottom:10px;
+    transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+    animation:rise .45s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .item:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:0 10px 30px -18px rgba(0,0,0,.9)}
+  .item.hide{display:none}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;color:var(--faint)}
+  .pill{font-size:10px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:5px}
+  .pill.blocker{background:rgba(255,107,94,.14);color:var(--red)}
+  .pill.high{background:rgba(255,161,74,.14);color:var(--orange)}
+  .pill.medium{background:rgba(229,193,88,.14);color:var(--yellow)}
+  .pill.low{background:rgba(78,201,138,.14);color:var(--green)}
+  .tag{border:1px solid var(--line2);border-radius:5px;padding:2px 7px;font-size:10.5px;color:var(--dim)}
+  .tag.shared{color:var(--accent);border-color:var(--accent-dim)}
+  .sym{background:#080c12;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:11.5px;color:#9fb3c8}
+  .item h3{margin:0 0 8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .why{margin:0 0 6px;color:#c3cfdd;font-size:13px}
+  .qnxline{margin:0;font-size:13px;color:#c3cfdd}
+  .qnxline b{color:var(--accent);font-weight:600}
+  .locs{margin-top:11px;display:flex;gap:7px;flex-wrap:wrap}
+  .locs span{font-size:11px;color:var(--faint);background:#090e14;border:1px solid var(--line);border-radius:5px;padding:2px 7px}
+  .doc{margin-top:9px;font-size:11px;color:var(--faint)}
+  .empty{color:var(--dim);border:1px dashed var(--line2);border-radius:12px;padding:22px;text-align:center}
+
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;line-height:1.75}
+  footer b{color:var(--dim);font-weight:600}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+    .ring-fg{stroke-dashoffset:0}
+  }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap inner">
+  <div class="brand"><i class="dot"></i><span>qnxport</span></div>
+  <span class="sep">/</span>
+  <div class="crumb mono">redis-7.2.4</div>
+  <div class="stamp mono">2026-12-11 15:47 UTC</div>
+</div></div>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="card scorecard">
+      <div class="ringwrap">
+        <svg width="176" height="176" viewBox="0 0 176 176">
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3ddad7"/>
+              <stop offset="100%" stop-color="#4ec98a"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="88" cy="88" r="54" fill="none" stroke-width="9"/>
+          <circle id="ring" class="ring-fg" cx="88" cy="88" r="54" fill="none" stroke-width="9"/>
+        </svg>
+        <div class="ringcenter">
+          <div class="scoren"><span id="scoreNum">0</span><small>/100</small></div>
+        </div>
+      </div>
+      <div class="band">Portable with focused work</div>
+      <div class="risk" style="margin-top:10px"><b>~37 h</b> estimated</div>
+    </div>
+
+    <div class="card">
+      <div class="metrics">
+        <div class="metric"><div class="k">Source files</div><div class="v" data-count="480">0</div></div>
+        <div class="metric"><div class="k">Lines of code</div><div class="v" data-count="213568">0</div></div>
+        <div class="metric"><div class="k">Blockers</div><div class="v" data-count="3">0</div></div>
+        <div class="metric"><div class="k">Shared code</div><div class="v" data-count="43">0</div></div>
+        <div class="metric"><div class="k">Backend only</div><div class="v" data-count="13">0</div></div>
+        <div class="metric"><div class="k">Build files</div><div class="v">Makefile</div></div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip on" data-f="all">All<span class="n">9</span></button>
+        <button class="chip b" data-f="blocker">Blocker<span class="n">3</span></button>
+        <button class="chip h" data-f="high">High<span class="n">3</span></button>
+        <button class="chip m" data-f="medium">Medium<span class="n">2</span></button>
+        <button class="chip l" data-f="low">Low<span class="n">1</span></button>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="sec">Architecture</h2>
+  <div class="arch" id="arch"></div>
+
+  <h2 class="sec">Findings</h2>
+  <div id="items"></div>
+
+  <footer>
+    <b>Score</b> = 100 × e<sup>−(severity-weighted shared-code findings per 1k LOC)/40</sup>, smoothed by 500 LOC, capped by the number of distinct blockers in shared code.
+    Severity weights: blocker 25, high 10, medium 4, low 1, scaled by log2(hits).
+    Findings confined to a platform backend are reported but scored at 30%: a QNX build replaces that backend instead of compiling it.
+    Effort is a planning estimate, not a promise.
+  </footer>
+</div>
+
+<script>
+const R = {"project":"redis-7.2.4","root":"C:\\Users\\PC\\AppData\\Local\\Temp\\redis-7.2.4","generatedAt":"2026-12-11T15:47:10.213Z","files":480,"loc":213568,"buildSystems":["Makefile"],"score":85,"effortHours":37,"counts":{"blocker":3,"high":3,"medium":2,"low":1},"scopes":{"shared":43,"backend":13},"arch":[{"id":"linux-event-loop","needs":["epoll","eventfd","timerfd","signalfd","io_uring","kqueue"],"threshold":2,"title":"The event loop is the Linux/BSD loop, not a portable one","detail":"The program multiplexes readiness through epoll/kqueue and uses descriptor-style wakeups for timers and signals. On QNX there is no equivalent descriptor to poll: timers and signals arrive as pulses into a channel that you block on with MsgReceive(). Plan to replace the loop itself, then re-attach each handler.","matched":["epoll","kqueue"]},{"id":"kernel-introspection","needs":["procfs","sysfs"],"threshold":1,"title":"It reads kernel state straight out of /proc or /sys","detail":"QNX exposes far less of both. Anything parsed from /proc/\u003cpid>/*, /proc/net/* or /sys/class/* has to be re-sourced from pidin, devctl() on the device node, or a small resource manager of your own.","matched":["procfs","sysfs"]},{"id":"service-supervision","needs":["systemd"],"threshold":1,"title":"Service lifecycle is delegated to systemd","detail":"QNX does not run systemd. Readiness, watchdog and socket activation all move into the startup script in the .build image, or into the program itself.","matched":["systemd"]}],"rules":[{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kqueue(","file":"src/ae_kqueue.c","line":71,"scope":"backend","snippet":"state->kqfd = kqueue();","count":7,"shared":0,"backend":7,"locations":["src/ae_kqueue.c:71","src/ae_kqueue.c:108","src/ae_kqueue.c:112","src/ae_kqueue.c:123","src/ae_kqueue.c:127","src/ae_kqueue.c:139","src/ae_kqueue.c:142"],"sharedLocations":[]},{"rule":"epoll","severity":"blocker","confidence":"high","title":"epoll is not available on QNX","qnx":"poll()/select(), or ionotify() + MsgReceive() on a channel","why":"QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.","docs":"QNX Programmer's Guide: ionotify(), poll()","symbol":"epoll_create(","file":"src/ae_epoll.c","line":48,"scope":"backend","snippet":"state->epfd = epoll_create(1024); /* 1024 is just a hint for the kernel */","count":5,"shared":0,"backend":5,"locations":["src/ae_epoll.c:48","src/ae_epoll.c:87","src/ae_epoll.c:101","src/ae_epoll.c:105","src/ae_epoll.c:113"],"sharedLocations":[]},{"rule":"epollhdr","severity":"blocker","confidence":"high","title":"Linux kernel header included","qnx":"remove the include and use the QNX equivalent","why":"These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.","docs":"QNX SDP include tree","symbol":"#include \u003csys/epoll.h","file":"src/ae_epoll.c","line":32,"scope":"backend","snippet":"#include \u003csys/epoll.h>","count":1,"shared":0,"backend":1,"locations":["src/ae_epoll.c:32"],"sharedLocations":[]},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"deps/jemalloc/src/pages.c","line":717,"scope":"shared","snippet":"\"/sys/kernel/mm/transparent_hugepage/enabled\", O_RDONLY);","count":7,"shared":7,"backend":0,"locations":["deps/jemalloc/src/pages.c:717","deps/jemalloc/src/pages.c:720","deps/jemalloc/src/pages.c:722","src/syscheck.c:102","src/syscheck.c:103","src/syscheck.c:123","src/syscheck.c:172"],"sharedLocations":["deps/jemalloc/src/pages.c:717","deps/jemalloc/src/pages.c:720","deps/jemalloc/src/pages.c:722","src/syscheck.c:102","src/syscheck.c:103","src/syscheck.c:123","src/syscheck.c:172"]},{"rule":"prctl","severity":"high","confidence":"medium","title":"prctl() is Linux-only","qnx":"procmgr_ability(), ThreadCtl(), or the process manager API","why":"Most prctl() uses map to QNX ThreadCtl() (_NTO_TCTL_*) or procmgr_*() calls. Which one depends on the flag being set, so each call site needs a decision.","docs":"QNX Library Reference: ThreadCtl(), procmgr_ability()","symbol":"prctl(","file":"src/server.c","line":6322,"scope":"shared","snippet":"ret = prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0);","count":1,"shared":1,"backend":0,"locations":["src/server.c:6322"],"sharedLocations":["src/server.c:6322"]},{"rule":"systemd","severity":"high","confidence":"high","title":"systemd APIs do not exist on QNX","qnx":"a startup script in the .build file, or a resource manager","why":"QNX boots from a .build image and a startup script, not systemd. Service supervision is done by the script, by a monitor process, or by making the service a resource manager.","docs":"QNX System Architecture: startup scripts, .build files","symbol":"sd_notify(","file":"src/server.c","line":6915,"scope":"shared","snippet":"int ret = sd_notify(0, sd_notify_msg);","count":1,"shared":1,"backend":0,"locations":["src/server.c:6915"],"sharedLocations":["src/server.c:6915"]},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":627,"scope":"shared","snippet":"fd = (int)syscall(SYS_open, \"/proc/sys/vm/overcommit_memory\", O_RDONLY |","count":20,"shared":20,"backend":0,"locations":["deps/jemalloc/src/pages.c:627","deps/jemalloc/src/pages.c:630","deps/jemalloc/src/pages.c:638","deps/jemalloc/src/pages.c:641","deps/jemalloc/src/pages.c:648","deps/jemalloc/src/pages.c:650","deps/jemalloc/src/prof_sys.c:455","deps/jemalloc/src/prof_sys.c:461"],"sharedLocations":["deps/jemalloc/src/pages.c:627","deps/jemalloc/src/pages.c:630","deps/jemalloc/src/pages.c:638","deps/jemalloc/src/pages.c:641","deps/jemalloc/src/pages.c:648","deps/jemalloc/src/pages.c:650","deps/jemalloc/src/prof_sys.c:455","deps/jemalloc/src/prof_sys.c:461"]},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"sched_setaffinity(","file":"deps/jemalloc/src/background_thread.c","line":101,"scope":"shared","snippet":"return (sched_setaffinity(0, sizeof(cpu_set_t), &cpuset) != 0);","count":8,"shared":8,"backend":0,"locations":["deps/jemalloc/src/background_thread.c:101","deps/jemalloc/src/background_thread.c:104","deps/jemalloc/src/background_thread.c:107","deps/jemalloc/src/jemalloc.c:742","deps/jemalloc/src/jemalloc.c:779","src/setcpuaffinity.c:141","src/setcpuaffinity.c:147","src/setcpuaffinity.c:150"],"sharedLocations":["deps/jemalloc/src/background_thread.c:101","deps/jemalloc/src/background_thread.c:104","deps/jemalloc/src/background_thread.c:107","deps/jemalloc/src/jemalloc.c:742","deps/jemalloc/src/jemalloc.c:779","src/setcpuaffinity.c:141","src/setcpuaffinity.c:147","src/setcpuaffinity.c:150"]},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/latency.c","line":384,"scope":"shared","snippet":"report = sdscat(report,\"- If you are using a virtual machine, consider upgrading it with a faster one using a hypervisior that provides less","count":6,"shared":6,"backend":0,"locations":["src/latency.c:384","src/sentinel.c:841","src/server.c:6364","src/server.c:6600","src/syscheck.c:283"],"sharedLocations":["src/latency.c:384","src/sentinel.c:841","src/server.c:6364","src/server.c:6600","src/syscheck.c:283"]}],"findings":[{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"sched_setaffinity(","file":"deps/jemalloc/src/background_thread.c","line":101,"scope":"shared","snippet":"return (sched_setaffinity(0, sizeof(cpu_set_t), &cpuset) != 0);"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"pthread_setaffinity_np(","file":"deps/jemalloc/src/background_thread.c","line":104,"scope":"shared","snippet":"int ret = pthread_setaffinity_np(pthread_self(), sizeof(cpuset_t),"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"pthread_setaffinity_np(","file":"deps/jemalloc/src/background_thread.c","line":107,"scope":"shared","snippet":"int ret = pthread_setaffinity_np(pthread_self(), cpuset_size(cpuset),"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"sched_getaffinity(","file":"deps/jemalloc/src/jemalloc.c","line":742,"scope":"shared","snippet":"sched_getaffinity(0, sizeof(set), &set);"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"sched_getaffinity(","file":"deps/jemalloc/src/jemalloc.c","line":779,"scope":"shared","snippet":"sched_getaffinity(0, sizeof(set), &set);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":627,"scope":"shared","snippet":"fd = (int)syscall(SYS_open, \"/proc/sys/vm/overcommit_memory\", O_RDONLY |"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":630,"scope":"shared","snippet":"fd = (int)syscall(SYS_open, \"/proc/sys/vm/overcommit_memory\", O_RDONLY);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":638,"scope":"shared","snippet":"AT_FDCWD, \"/proc/sys/vm/overcommit_memory\", O_RDONLY | O_CLOEXEC);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":641,"scope":"shared","snippet":"AT_FDCWD, \"/proc/sys/vm/overcommit_memory\", O_RDONLY);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":648,"scope":"shared","snippet":"fd = open(\"/proc/sys/vm/overcommit_memory\", O_RDONLY | O_CLOEXEC);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/pages.c","line":650,"scope":"shared","snippet":"fd = open(\"/proc/sys/vm/overcommit_memory\", O_RDONLY);"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"deps/jemalloc/src/pages.c","line":717,"scope":"shared","snippet":"\"/sys/kernel/mm/transparent_hugepage/enabled\", O_RDONLY);"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"deps/jemalloc/src/pages.c","line":720,"scope":"shared","snippet":"AT_FDCWD, \"/sys/kernel/mm/transparent_hugepage/enabled\", O_RDONLY);"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"deps/jemalloc/src/pages.c","line":722,"scope":"shared","snippet":"int fd = open(\"/sys/kernel/mm/transparent_hugepage/enabled\", O_RDONLY);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/prof_sys.c","line":455,"scope":"shared","snippet":"mfd = prof_open_maps_internal(\"/proc/curproc/map\");"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/prof_sys.c","line":461,"scope":"shared","snippet":"mfd = prof_open_maps_internal(\"/proc/%d/task/%d/maps\", pid, pid);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"deps/jemalloc/src/prof_sys.c","line":463,"scope":"shared","snippet":"mfd = prof_open_maps_internal(\"/proc/%d/maps\", pid);"},{"rule":"epoll","severity":"blocker","confidence":"high","title":"epoll is not available on QNX","qnx":"poll()/select(), or ionotify() + MsgReceive() on a channel","why":"QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.","docs":"QNX Programmer's Guide: ionotify(), poll()","symbol":"epoll_create(","file":"src/ae_epoll.c","line":48,"scope":"backend","snippet":"state->epfd = epoll_create(1024); /* 1024 is just a hint for the kernel */"},{"rule":"epoll","severity":"blocker","confidence":"high","title":"epoll is not available on QNX","qnx":"poll()/select(), or ionotify() + MsgReceive() on a channel","why":"QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.","docs":"QNX Programmer's Guide: ionotify(), poll()","symbol":"epoll_ctl(","file":"src/ae_epoll.c","line":87,"scope":"backend","snippet":"if (epoll_ctl(state->epfd,op,fd,&ee) == -1) return -1;"},{"rule":"epoll","severity":"blocker","confidence":"high","title":"epoll is not available on QNX","qnx":"poll()/select(), or ionotify() + MsgReceive() on a channel","why":"QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.","docs":"QNX Programmer's Guide: ionotify(), poll()","symbol":"epoll_ctl(","file":"src/ae_epoll.c","line":101,"scope":"backend","snippet":"epoll_ctl(state->epfd,EPOLL_CTL_MOD,fd,&ee);"},{"rule":"epoll","severity":"blocker","confidence":"high","title":"epoll is not available on QNX","qnx":"poll()/select(), or ionotify() + MsgReceive() on a channel","why":"QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.","docs":"QNX Programmer's Guide: ionotify(), poll()","symbol":"epoll_ctl(","file":"src/ae_epoll.c","line":105,"scope":"backend","snippet":"epoll_ctl(state->epfd,EPOLL_CTL_DEL,fd,&ee);"},{"rule":"epoll","severity":"blocker","confidence":"high","title":"epoll is not available on QNX","qnx":"poll()/select(), or ionotify() + MsgReceive() on a channel","why":"QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.","docs":"QNX Programmer's Guide: ionotify(), poll()","symbol":"epoll_wait(","file":"src/ae_epoll.c","line":113,"scope":"backend","snippet":"retval = epoll_wait(state->epfd,state->events,eventLoop->setsize,"},{"rule":"epollhdr","severity":"blocker","confidence":"high","title":"Linux kernel header included","qnx":"remove the include and use the QNX equivalent","why":"These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.","docs":"QNX SDP include tree","symbol":"#include \u003csys/epoll.h","file":"src/ae_epoll.c","line":32,"scope":"backend","snippet":"#include \u003csys/epoll.h>"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kqueue(","file":"src/ae_kqueue.c","line":71,"scope":"backend","snippet":"state->kqfd = kqueue();"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kevent(","file":"src/ae_kqueue.c","line":108,"scope":"backend","snippet":"if (kevent(state->kqfd, &ke, 1, NULL, 0, NULL) == -1) return -1;"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kevent(","file":"src/ae_kqueue.c","line":112,"scope":"backend","snippet":"if (kevent(state->kqfd, &ke, 1, NULL, 0, NULL) == -1) return -1;"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kevent(","file":"src/ae_kqueue.c","line":123,"scope":"backend","snippet":"kevent(state->kqfd, &ke, 1, NULL, 0, NULL);"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kevent(","file":"src/ae_kqueue.c","line":127,"scope":"backend","snippet":"kevent(state->kqfd, &ke, 1, NULL, 0, NULL);"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kevent(","file":"src/ae_kqueue.c","line":139,"scope":"backend","snippet":"retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,"},{"rule":"kqueue","severity":"blocker","confidence":"high","title":"kqueue is BSD/macOS only, not QNX","qnx":"poll() or ionotify()","why":"kqueue does not exist on QNX. Same replacement as epoll: poll() or ionotify().","docs":"QNX Programmer's Guide: ionotify()","symbol":"kevent(","file":"src/ae_kqueue.c","line":142,"scope":"backend","snippet":"retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/debug.c","line":1966,"scope":"shared","snippet":"fp = fopen(\"/proc/self/maps\",\"r\");"},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/latency.c","line":384,"scope":"shared","snippet":"report = sdscat(report,\"- If you are using a virtual machine, consider upgrading it with a faster one using a hypervisior that provides less"},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/latency.c","line":384,"scope":"shared","snippet":"report = sdscat(report,\"- If you are using a virtual machine, consider upgrading it with a faster one using a hypervisior that provides less"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/monotonic.c","line":60,"scope":"shared","snippet":"FILE *cpuinfo = fopen(\"/proc/cpuinfo\", \"r\");"},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/sentinel.c","line":841,"scope":"shared","snippet":"pid = fork();"},{"rule":"prctl","severity":"high","confidence":"medium","title":"prctl() is Linux-only","qnx":"procmgr_ability(), ThreadCtl(), or the process manager API","why":"Most prctl() uses map to QNX ThreadCtl() (_NTO_TCTL_*) or procmgr_*() calls. Which one depends on the flag being set, so each call site needs a decision.","docs":"QNX Library Reference: ThreadCtl(), procmgr_ability()","symbol":"prctl(","file":"src/server.c","line":6322,"scope":"shared","snippet":"ret = prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0);"},{"rule":"systemd","severity":"high","confidence":"high","title":"systemd APIs do not exist on QNX","qnx":"a startup script in the .build file, or a resource manager","why":"QNX boots from a .build image and a startup script, not systemd. Service supervision is done by the script, by a monitor process, or by making the service a resource manager.","docs":"QNX System Architecture: startup scripts, .build files","symbol":"sd_notify(","file":"src/server.c","line":6915,"scope":"shared","snippet":"int ret = sd_notify(0, sd_notify_msg);"},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/server.c","line":6364,"scope":"shared","snippet":"if (fork() != 0) exit(0); /* parent exits */"},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/server.c","line":6600,"scope":"shared","snippet":"if ((childpid = fork()) == 0) {"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/server.c","line":2227,"scope":"shared","snippet":"fd = open(\"/proc/self/oom_score_adj\", O_RDONLY);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/server.c","line":2252,"scope":"shared","snippet":"fd = open(\"/proc/self/oom_score_adj\", O_WRONLY);"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/server.c","line":2357,"scope":"shared","snippet":"FILE *fp = fopen(\"/proc/sys/net/core/somaxconn\",\"r\");"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"sched_setaffinity(","file":"src/setcpuaffinity.c","line":141,"scope":"shared","snippet":"sched_setaffinity(0, sizeof(cpuset), &cpuset);"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"pthread_setaffinity_np(","file":"src/setcpuaffinity.c","line":147,"scope":"shared","snippet":"pthread_setaffinity_np(pthread_self(), sizeof(cpuset), &cpuset);"},{"rule":"sched_affinity","severity":"medium","confidence":"high","title":"CPU affinity uses ThreadCtl on QNX","qnx":"ThreadCtl(_NTO_TCTL_RUNMASK, ...)","why":"QNX binds threads to processors with a runmask through ThreadCtl(), not the Linux sched_setaffinity() family.","docs":"QNX Library Reference: ThreadCtl(), _NTO_TCTL_RUNMASK","symbol":"pthread_setaffinity_np(","file":"src/setcpuaffinity.c","line":150,"scope":"shared","snippet":"pthread_setaffinity_np(pthread_self(), cpuset_size(cpuset), cpuset);"},{"rule":"fork","severity":"low","confidence":"medium","title":"fork() works but posix_spawn() is preferred on QNX","qnx":"posix_spawn() / spawn()","why":"fork() is supported, but QNX recommends posix_spawn() because it avoids duplicating the address space and is friendlier to a real-time process.","docs":"QNX Programmer's Guide: posix_spawn()","symbol":"fork()","file":"src/syscheck.c","line":283,"scope":"shared","snippet":"pid = fork();"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/syscheck.c","line":143,"scope":"shared","snippet":"FILE *fp = fopen(\"/proc/sys/vm/overcommit_memory\",\"r\");"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/syscheck.c","line":202,"scope":"shared","snippet":"f = fopen(\"/proc/self/smaps\", \"r\");"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"src/syscheck.c","line":102,"scope":"shared","snippet":"sds avail = read_sysfs_line(\"/sys/devices/system/clocksource/clocksource0/available_clocksource\");"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"src/syscheck.c","line":103,"scope":"shared","snippet":"sds curr = read_sysfs_line(\"/sys/devices/system/clocksource/clocksource0/current_clocksource\");"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"src/syscheck.c","line":123,"scope":"shared","snippet":"sds curr = read_sysfs_line(\"/sys/devices/system/clocksource/clocksource0/current_clocksource\");"},{"rule":"sysfs","severity":"high","confidence":"high","title":"/sys does not exist on QNX","qnx":"devctl() DCMD_* commands on the device node","why":"There is no sysfs. Hardware is configured through devctl() on device nodes, or through driver command-line options in the startup script.","docs":"QNX Programmer's Guide: devctl()","symbol":"/sys/","file":"src/syscheck.c","line":172,"scope":"shared","snippet":"FILE *fp = fopen(\"/sys/kernel/mm/transparent_hugepage/enabled\",\"r\");"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/zmalloc.c","line":468,"scope":"shared","snippet":"if ((fd = open(\"/proc/self/stat\",O_RDONLY)) == -1) return 0;"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/zmalloc.c","line":606,"scope":"shared","snippet":"snprintf(filename,256,\"/proc/%ld/psinfo\",(long) getpid());"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/zmalloc.c","line":717,"scope":"shared","snippet":"fp = fopen(\"/proc/self/smaps\",\"r\");"},{"rule":"procfs","severity":"medium","confidence":"medium","title":"/proc is much smaller on QNX","qnx":"pidin, devctl(), or your own resource manager","why":"QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/\u003cpid>/stat or /proc/net/* will not find those files.","docs":"QNX Utilities Reference: pidin","symbol":"/proc/","file":"src/zmalloc.c","line":720,"scope":"shared","snippet":"snprintf(filename,sizeof(filename),\"/proc/%ld/smaps\",pid);"}]};
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* score ring */
+const ring = document.getElementById('ring');
+const target = 85;
+requestAnimationFrame(() => {
+  ring.style.strokeDashoffset = String(339.29 - (339.29 * target) / 100);
+});
+
+/* count-up */
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+function countUp(el) {
+  const end = Number(el.dataset.count || 0);
+  const dur = 900;
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = Math.round(end * ease(p)).toLocaleString('en-US');
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+const nums = [...document.querySelectorAll('[data-count]')];
+nums.forEach(countUp);
+const scoreEl = document.getElementById('scoreNum');
+(function scoreUp(){
+  const t0 = performance.now();
+  function step(now){
+    const p = Math.min(1, (now - t0) / 1100);
+    scoreEl.textContent = Math.round(target * ease(p));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+
+/* architecture */
+const arch = document.getElementById('arch');
+arch.innerHTML = R.arch.length
+  ? R.arch.map((a, i) => `
+    <div class="acard" style="animation-delay:${i * 60}ms">
+      <h3>${esc(a.title)}</h3>
+      <p>${esc(a.detail)}</p>
+      <div class="trig">triggered by ${a.matched.map(m => '<code>' + esc(m) + '</code>').join(' ')}</div>
+    </div>`).join('')
+  : '<div class="empty">No architecture-level patterns detected.</div>';
+
+/* findings */
+const items = document.getElementById('items');
+if (!R.rules.length) {
+  items.innerHTML = '<div class="empty">No Linux-specific APIs found. This project looks portable to QNX 8.0 as-is.</div>';
+} else {
+  items.innerHTML = R.rules.map((r, i) => `
+    <div class="item" data-sev="${r.severity}" style="animation-delay:${Math.min(i * 35, 350)}ms">
+      <div class="row">
+        <span class="pill ${r.severity}">${r.severity.toUpperCase()}</span>
+        <span class="tag">${r.count} hit${r.count > 1 ? 's' : ''}</span>
+        <span class="tag ${r.shared > 0 ? 'shared' : ''}">${r.shared > 0 ? r.shared + ' in shared code' : 'backend only'}${r.backend > 0 && r.shared > 0 ? ' · ' + r.backend + ' backend' : ''}</span>
+        <span class="sym mono">${esc(r.symbol)}</span>
+        <span class="tag">${esc(r.confidence)} confidence</span>
+      </div>
+      <h3>${esc(r.title)}</h3>
+      <p class="why">${esc(r.why)}</p>
+      <p class="qnxline"><b>QNX:</b> ${esc(r.qnx)}</p>
+      <div class="locs">${(r.sharedLocations.length ? r.sharedLocations : r.locations).slice(0, 6).map(l => '<span class="mono">' + esc(l) + '</span>').join('')}</div>
+      <div class="doc">${esc(r.docs)}</div>
+    </div>`).join('');
+}
+
+/* filters */
+document.getElementById('chips').addEventListener('click', (e) => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  const f = btn.dataset.f;
+  [...document.querySelectorAll('.chip')].forEach(c => c.classList.toggle('on', c === btn));
+  [...document.querySelectorAll('.item')].forEach(el => {
+    el.classList.toggle('hide', f !== 'all' && el.dataset.sev !== f);
+  });
+});
+</script>
+</body></html>

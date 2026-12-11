@@ -121,6 +121,10 @@ Density is smoothed by 500 LOC so a small project is not punished for being
 small. Backend-only findings count at 30% — writing a new backend is real work,
 but it is not the same as rewriting code you keep.
 
+Density alone flatters large trees, so the score is also capped: **−15 per
+distinct blocker rule in shared code, −5 per high rule**. Forty findings in
+200,000 lines is not "99% fine" if two of them are the event loop.
+
 The number is a planning heuristic, not a measurement. It is there to rank two
 projects against each other, or the same project before and after a week of
 work. It is not a promise about hours.

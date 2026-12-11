@@ -1,0 +1,23 @@
+{
+  "project": "qnx-daemon",
+  "root": "D:\\qnxport\\examples\\qnx-daemon",
+  "generatedAt": "2026-12-11T15:47:12.713Z",
+  "files": 1,
+  "loc": 264,
+  "buildSystems": [],
+  "score": 100,
+  "effortHours": 0,
+  "counts": {
+    "blocker": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
+  "scopes": {
+    "shared": 0,
+    "backend": 0
+  },
+  "arch": [],
+  "rules": [],
+  "findings": []
+}

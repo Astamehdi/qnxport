@@ -183,7 +183,15 @@ export function scanProject(root, options = {}) {
   // habits should not be scored on total hits. SMOOTH is additive smoothing so a
   // small project is not driven to zero purely for being small.
   const perKloc = (weighted / (loc + SMOOTH_LOC)) * 1000;
-  const score = Math.max(1, Math.min(100, Math.round(100 * Math.exp(-perKloc / 40))));
+  const density = Math.max(1, Math.min(100, Math.round(100 * Math.exp(-perKloc / 40))));
+
+  // Density alone flatters large trees: 40 findings in 200k lines still reads as
+  // "99% fine". Each distinct blocker in shared code caps the score, because it
+  // is an architectural problem, not a line count.
+  const sharedBlockers = rules.filter((r) => r.severity === 'blocker' && r.shared > 0).length;
+  const sharedHigh = rules.filter((r) => r.severity === 'high' && r.shared > 0).length;
+  const cap = 100 - sharedBlockers * 15 - sharedHigh * 5;
+  const score = Math.max(1, Math.min(density, Math.max(5, cap)));
 
   const arch = ARCH_PATTERNS.map((p) => {
     const hit = p.needs.filter((n) => byRule.has(n));

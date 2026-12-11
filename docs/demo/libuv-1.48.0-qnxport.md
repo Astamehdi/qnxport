@@ -1,10 +1,10 @@
 # QNX 8.0 portability report — libuv-1.48.0
 
-Generated 2026-12-11T15:41:30.972Z by qnxport.
+Generated 2026-12-11T15:48:00.041Z by qnxport.
 
 | Metric | Value |
 | --- | --- |
-| Readiness score | **82/100** |
+| Readiness score | **65/100** |
 | Estimated effort | ~61 h |
 | Source files | 152 |
 | Lines of code | 49992 |
