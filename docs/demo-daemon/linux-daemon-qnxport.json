@@ -1,0 +1,576 @@
+{
+  "project": "linux-daemon",
+  "root": "D:\\qnxport\\examples\\linux-daemon",
+  "generatedAt": "2026-12-11T15:35:45.735Z",
+  "files": 5,
+  "loc": 248,
+  "buildSystems": [
+    "Makefile"
+  ],
+  "score": 4,
+  "effortHours": 64,
+  "counts": {
+    "blocker": 4,
+    "high": 2,
+    "medium": 2,
+    "low": 0
+  },
+  "scopes": {
+    "shared": 21,
+    "backend": 0
+  },
+  "arch": [
+    {
+      "id": "linux-event-loop",
+      "needs": [
+        "epoll",
+        "eventfd",
+        "timerfd",
+        "signalfd",
+        "io_uring",
+        "kqueue"
+      ],
+      "threshold": 2,
+      "title": "The event loop is the Linux/BSD loop, not a portable one",
+      "detail": "The program multiplexes readiness through epoll/kqueue and uses descriptor-style wakeups for timers and signals. On QNX there is no equivalent descriptor to poll: timers and signals arrive as pulses into a channel that you block on with MsgReceive(). Plan to replace the loop itself, then re-attach each handler.",
+      "matched": [
+        "epoll",
+        "timerfd",
+        "signalfd"
+      ]
+    },
+    {
+      "id": "kernel-introspection",
+      "needs": [
+        "procfs",
+        "sysfs"
+      ],
+      "threshold": 1,
+      "title": "It reads kernel state straight out of /proc or /sys",
+      "detail": "QNX exposes far less of both. Anything parsed from /proc/<pid>/*, /proc/net/* or /sys/class/* has to be re-sourced from pidin, devctl() on the device node, or a small resource manager of your own.",
+      "matched": [
+        "procfs"
+      ]
+    },
+    {
+      "id": "service-supervision",
+      "needs": [
+        "systemd"
+      ],
+      "threshold": 1,
+      "title": "Service lifecycle is delegated to systemd",
+      "detail": "QNX does not run systemd. Readiness, watchdog and socket activation all move into the startup script in the .build image, or into the program itself.",
+      "matched": [
+        "systemd"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_create1(",
+      "file": "src/main.c",
+      "line": 121,
+      "scope": "shared",
+      "snippet": "int epfd = epoll_create1(EPOLL_CLOEXEC);",
+      "count": 6,
+      "shared": 6,
+      "backend": 0,
+      "locations": [
+        "src/main.c:121",
+        "src/main.c:132",
+        "src/main.c:136",
+        "src/main.c:140",
+        "src/main.c:144",
+        "src/main.c:150"
+      ],
+      "sharedLocations": [
+        "src/main.c:121",
+        "src/main.c:132",
+        "src/main.c:136",
+        "src/main.c:140",
+        "src/main.c:144",
+        "src/main.c:150"
+      ]
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <sys/epoll.h",
+      "file": "src/main.c",
+      "line": 8,
+      "scope": "shared",
+      "snippet": "#include <sys/epoll.h>",
+      "count": 4,
+      "shared": 4,
+      "backend": 0,
+      "locations": [
+        "src/main.c:8",
+        "src/main.c:9",
+        "src/main.c:11",
+        "src/watch.c:4"
+      ],
+      "sharedLocations": [
+        "src/main.c:8",
+        "src/main.c:9",
+        "src/main.c:11",
+        "src/watch.c:4"
+      ]
+    },
+    {
+      "rule": "inotify",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "inotify is not available on QNX",
+      "qnx": "ionotify() on the path, or devctl() notices from the resource manager",
+      "why": "inotify is a Linux-specific filesystem notification API. On QNX you watch a path with ionotify() and receive events as pulses, or query the resource manager with devctl().",
+      "docs": "QNX Programmer's Guide: ionotify(), sigevent",
+      "symbol": "inotify_init1(",
+      "file": "src/watch.c",
+      "line": 13,
+      "scope": "shared",
+      "snippet": "int fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);",
+      "count": 2,
+      "shared": 2,
+      "backend": 0,
+      "locations": [
+        "src/watch.c:13",
+        "src/watch.c:19"
+      ],
+      "sharedLocations": [
+        "src/watch.c:13",
+        "src/watch.c:19"
+      ]
+    },
+    {
+      "rule": "signalfd",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "signalfd is not available on QNX",
+      "qnx": "sigevent with SIGEV_PULSE, sigwaitinfo(), or a signal thread",
+      "why": "Linux lets you read signals as a file descriptor. QNX delivers them as pulses into a channel (SIGEV_PULSE) or synchronously via sigwaitinfo().",
+      "docs": "QNX Programmer's Guide: sigevent, sigwaitinfo()",
+      "symbol": "signalfd(",
+      "file": "src/main.c",
+      "line": 63,
+      "scope": "shared",
+      "snippet": "return signalfd(-1, &mask, SFD_NONBLOCK | SFD_CLOEXEC);",
+      "count": 1,
+      "shared": 1,
+      "backend": 0,
+      "locations": [
+        "src/main.c:63"
+      ],
+      "sharedLocations": [
+        "src/main.c:63"
+      ]
+    },
+    {
+      "rule": "systemd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "systemd APIs do not exist on QNX",
+      "qnx": "a startup script in the .build file, or a resource manager",
+      "why": "QNX boots from a .build image and a startup script, not systemd. Service supervision is done by the script, by a monitor process, or by making the service a resource manager.",
+      "docs": "QNX System Architecture: startup scripts, .build files",
+      "symbol": "sd_notify(",
+      "file": "src/main.c",
+      "line": 98,
+      "scope": "shared",
+      "snippet": "sd_notify(0, \"WATCHDOG=1\");",
+      "count": 3,
+      "shared": 3,
+      "backend": 0,
+      "locations": [
+        "src/main.c:98",
+        "src/main.c:146",
+        "src/main.c:176"
+      ],
+      "sharedLocations": [
+        "src/main.c:98",
+        "src/main.c:146",
+        "src/main.c:176"
+      ]
+    },
+    {
+      "rule": "timerfd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "timerfd is not available on QNX",
+      "qnx": "timer_create() with SIGEV_PULSE, or a periodic pulse from TimerTimeout()",
+      "why": "QNX timers deliver pulses or signals rather than a readable descriptor. TimerTimeout() is the idiomatic real-time path because it operates on a kernel timeout.",
+      "docs": "QNX Programmer's Guide: TimerTimeout(), timer_create()",
+      "symbol": "timerfd_create(",
+      "file": "src/main.c",
+      "line": 67,
+      "scope": "shared",
+      "snippet": "int fd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);",
+      "count": 2,
+      "shared": 2,
+      "backend": 0,
+      "locations": [
+        "src/main.c:67",
+        "src/main.c:76"
+      ],
+      "sharedLocations": [
+        "src/main.c:67",
+        "src/main.c:76"
+      ]
+    },
+    {
+      "rule": "reuseport",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "SO_REUSEPORT support is limited on QNX",
+      "qnx": "one listener thread with a thread pool, or SO_REUSEADDR",
+      "why": "The Linux multi-listener load-balancing trick is not a reliable QNX pattern. Accept in one thread and hand the socket to workers.",
+      "docs": "QNX Networking: socket options",
+      "symbol": "SO_REUSEPORT",
+      "file": "src/main.c",
+      "line": 31,
+      "scope": "shared",
+      "snippet": "if (setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &one, sizeof(one)) < 0) {",
+      "count": 2,
+      "shared": 2,
+      "backend": 0,
+      "locations": [
+        "src/main.c:31",
+        "src/main.c:32"
+      ],
+      "sharedLocations": [
+        "src/main.c:31",
+        "src/main.c:32"
+      ]
+    },
+    {
+      "rule": "procfs",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "/proc is much smaller on QNX",
+      "qnx": "pidin, devctl(), or your own resource manager",
+      "why": "QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/<pid>/stat or /proc/net/* will not find those files.",
+      "docs": "QNX Utilities Reference: pidin",
+      "symbol": "/proc/",
+      "file": "src/main.c",
+      "line": 89,
+      "scope": "shared",
+      "snippet": "FILE *f = fopen(\"/proc/self/statm\", \"r\");",
+      "count": 1,
+      "shared": 1,
+      "backend": 0,
+      "locations": [
+        "src/main.c:89"
+      ],
+      "sharedLocations": [
+        "src/main.c:89"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_create1(",
+      "file": "src/main.c",
+      "line": 121,
+      "scope": "shared",
+      "snippet": "int epfd = epoll_create1(EPOLL_CLOEXEC);"
+    },
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_ctl(",
+      "file": "src/main.c",
+      "line": 132,
+      "scope": "shared",
+      "snippet": "epoll_ctl(epfd, EPOLL_CTL_ADD, listener, &ev);"
+    },
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_ctl(",
+      "file": "src/main.c",
+      "line": 136,
+      "scope": "shared",
+      "snippet": "epoll_ctl(epfd, EPOLL_CTL_ADD, sigfd, &ev);"
+    },
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_ctl(",
+      "file": "src/main.c",
+      "line": 140,
+      "scope": "shared",
+      "snippet": "epoll_ctl(epfd, EPOLL_CTL_ADD, tickfd, &ev);"
+    },
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_ctl(",
+      "file": "src/main.c",
+      "line": 144,
+      "scope": "shared",
+      "snippet": "epoll_ctl(epfd, EPOLL_CTL_ADD, watchfd, &ev);"
+    },
+    {
+      "rule": "epoll",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "epoll is not available on QNX",
+      "qnx": "poll()/select(), or ionotify() + MsgReceive() on a channel",
+      "why": "QNX has no epoll. Edge-triggered Linux event loops must be rebuilt around poll(), or around QNX native ionotify() so the kernel delivers pulses to your channel.",
+      "docs": "QNX Programmer's Guide: ionotify(), poll()",
+      "symbol": "epoll_wait(",
+      "file": "src/main.c",
+      "line": 150,
+      "scope": "shared",
+      "snippet": "int n = epoll_wait(epfd, events, MAX_EVENTS, -1);"
+    },
+    {
+      "rule": "signalfd",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "signalfd is not available on QNX",
+      "qnx": "sigevent with SIGEV_PULSE, sigwaitinfo(), or a signal thread",
+      "why": "Linux lets you read signals as a file descriptor. QNX delivers them as pulses into a channel (SIGEV_PULSE) or synchronously via sigwaitinfo().",
+      "docs": "QNX Programmer's Guide: sigevent, sigwaitinfo()",
+      "symbol": "signalfd(",
+      "file": "src/main.c",
+      "line": 63,
+      "scope": "shared",
+      "snippet": "return signalfd(-1, &mask, SFD_NONBLOCK | SFD_CLOEXEC);"
+    },
+    {
+      "rule": "timerfd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "timerfd is not available on QNX",
+      "qnx": "timer_create() with SIGEV_PULSE, or a periodic pulse from TimerTimeout()",
+      "why": "QNX timers deliver pulses or signals rather than a readable descriptor. TimerTimeout() is the idiomatic real-time path because it operates on a kernel timeout.",
+      "docs": "QNX Programmer's Guide: TimerTimeout(), timer_create()",
+      "symbol": "timerfd_create(",
+      "file": "src/main.c",
+      "line": 67,
+      "scope": "shared",
+      "snippet": "int fd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);"
+    },
+    {
+      "rule": "timerfd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "timerfd is not available on QNX",
+      "qnx": "timer_create() with SIGEV_PULSE, or a periodic pulse from TimerTimeout()",
+      "why": "QNX timers deliver pulses or signals rather than a readable descriptor. TimerTimeout() is the idiomatic real-time path because it operates on a kernel timeout.",
+      "docs": "QNX Programmer's Guide: TimerTimeout(), timer_create()",
+      "symbol": "timerfd_settime(",
+      "file": "src/main.c",
+      "line": 76,
+      "scope": "shared",
+      "snippet": "if (timerfd_settime(fd, 0, &spec, NULL) < 0) {"
+    },
+    {
+      "rule": "systemd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "systemd APIs do not exist on QNX",
+      "qnx": "a startup script in the .build file, or a resource manager",
+      "why": "QNX boots from a .build image and a startup script, not systemd. Service supervision is done by the script, by a monitor process, or by making the service a resource manager.",
+      "docs": "QNX System Architecture: startup scripts, .build files",
+      "symbol": "sd_notify(",
+      "file": "src/main.c",
+      "line": 98,
+      "scope": "shared",
+      "snippet": "sd_notify(0, \"WATCHDOG=1\");"
+    },
+    {
+      "rule": "systemd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "systemd APIs do not exist on QNX",
+      "qnx": "a startup script in the .build file, or a resource manager",
+      "why": "QNX boots from a .build image and a startup script, not systemd. Service supervision is done by the script, by a monitor process, or by making the service a resource manager.",
+      "docs": "QNX System Architecture: startup scripts, .build files",
+      "symbol": "sd_notify(",
+      "file": "src/main.c",
+      "line": 146,
+      "scope": "shared",
+      "snippet": "sd_notify(0, \"READY=1\\nSTATUS=listening\");"
+    },
+    {
+      "rule": "systemd",
+      "severity": "high",
+      "confidence": "high",
+      "title": "systemd APIs do not exist on QNX",
+      "qnx": "a startup script in the .build file, or a resource manager",
+      "why": "QNX boots from a .build image and a startup script, not systemd. Service supervision is done by the script, by a monitor process, or by making the service a resource manager.",
+      "docs": "QNX System Architecture: startup scripts, .build files",
+      "symbol": "sd_notify(",
+      "file": "src/main.c",
+      "line": 176,
+      "scope": "shared",
+      "snippet": "sd_notify(0, \"STOPPING=1\");"
+    },
+    {
+      "rule": "procfs",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "/proc is much smaller on QNX",
+      "qnx": "pidin, devctl(), or your own resource manager",
+      "why": "QNX exposes process information through pidin and devctl() rather than the wide Linux /proc tree. Code that parses /proc/<pid>/stat or /proc/net/* will not find those files.",
+      "docs": "QNX Utilities Reference: pidin",
+      "symbol": "/proc/",
+      "file": "src/main.c",
+      "line": 89,
+      "scope": "shared",
+      "snippet": "FILE *f = fopen(\"/proc/self/statm\", \"r\");"
+    },
+    {
+      "rule": "reuseport",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "SO_REUSEPORT support is limited on QNX",
+      "qnx": "one listener thread with a thread pool, or SO_REUSEADDR",
+      "why": "The Linux multi-listener load-balancing trick is not a reliable QNX pattern. Accept in one thread and hand the socket to workers.",
+      "docs": "QNX Networking: socket options",
+      "symbol": "SO_REUSEPORT",
+      "file": "src/main.c",
+      "line": 31,
+      "scope": "shared",
+      "snippet": "if (setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &one, sizeof(one)) < 0) {"
+    },
+    {
+      "rule": "reuseport",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "SO_REUSEPORT support is limited on QNX",
+      "qnx": "one listener thread with a thread pool, or SO_REUSEADDR",
+      "why": "The Linux multi-listener load-balancing trick is not a reliable QNX pattern. Accept in one thread and hand the socket to workers.",
+      "docs": "QNX Networking: socket options",
+      "symbol": "SO_REUSEPORT",
+      "file": "src/main.c",
+      "line": 32,
+      "scope": "shared",
+      "snippet": "perror(\"SO_REUSEPORT\");"
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <sys/epoll.h",
+      "file": "src/main.c",
+      "line": 8,
+      "scope": "shared",
+      "snippet": "#include <sys/epoll.h>"
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <sys/signalfd.h",
+      "file": "src/main.c",
+      "line": 9,
+      "scope": "shared",
+      "snippet": "#include <sys/signalfd.h>"
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <sys/timerfd.h",
+      "file": "src/main.c",
+      "line": 11,
+      "scope": "shared",
+      "snippet": "#include <sys/timerfd.h>"
+    },
+    {
+      "rule": "inotify",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "inotify is not available on QNX",
+      "qnx": "ionotify() on the path, or devctl() notices from the resource manager",
+      "why": "inotify is a Linux-specific filesystem notification API. On QNX you watch a path with ionotify() and receive events as pulses, or query the resource manager with devctl().",
+      "docs": "QNX Programmer's Guide: ionotify(), sigevent",
+      "symbol": "inotify_init1(",
+      "file": "src/watch.c",
+      "line": 13,
+      "scope": "shared",
+      "snippet": "int fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);"
+    },
+    {
+      "rule": "inotify",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "inotify is not available on QNX",
+      "qnx": "ionotify() on the path, or devctl() notices from the resource manager",
+      "why": "inotify is a Linux-specific filesystem notification API. On QNX you watch a path with ionotify() and receive events as pulses, or query the resource manager with devctl().",
+      "docs": "QNX Programmer's Guide: ionotify(), sigevent",
+      "symbol": "inotify_add_watch(",
+      "file": "src/watch.c",
+      "line": 19,
+      "scope": "shared",
+      "snippet": "int wd = inotify_add_watch(fd, path, WATCH_MASK);"
+    },
+    {
+      "rule": "epollhdr",
+      "severity": "blocker",
+      "confidence": "high",
+      "title": "Linux kernel header included",
+      "qnx": "remove the include and use the QNX equivalent",
+      "why": "These headers ship with the Linux kernel and do not exist in the QNX SDP. The file will not compile until the include and the APIs behind it are replaced.",
+      "docs": "QNX SDP include tree",
+      "symbol": "#include <sys/inotify.h",
+      "file": "src/watch.c",
+      "line": 4,
+      "scope": "shared",
+      "snippet": "#include <sys/inotify.h>"
+    }
+  ]
+}

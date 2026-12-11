@@ -1,0 +1,29 @@
+{
+  "name": "qnxport",
+  "version": "0.1.0",
+  "description": "Linux → QNX 8.0 portability scanner: find what breaks, see the QNX equivalent, generate the build files.",
+  "type": "module",
+  "bin": {
+    "qnxport": "src/cli.js"
+  },
+  "main": "src/scanner.js",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "scan": "node src/cli.js",
+    "test": "node --test",
+    "demo": "node src/cli.js examples/linux-daemon --gen"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "qnx",
+    "porting",
+    "rtos",
+    "embedded",
+    "static-analysis"
+  ],
+  "license": "MIT"
+}
