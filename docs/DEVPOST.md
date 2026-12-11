@@ -1,0 +1,99 @@
+# Devpost submission draft — QNX Global Hackathon 2026
+
+Category: **Developer Tooling & Host Tools**
+
+## Inspiration
+
+QNX Everywhere made the SDK free, and the pitch is "port your code". The first
+question every team asks is the one nobody answers: *how much of this is
+Linux-shaped?* Finding out means a senior engineer reading the tree for a week,
+or a build that fails four hundred times.
+
+We wanted the answer before installing anything.
+
+## What it does
+
+`qnxport` scans a Linux C/C++ project and reports what will not survive the move
+to QNX 8.0, what the replacement is, and how much of the code is actually
+affected.
+
+It produces a terminal summary, a Markdown report and a self-contained HTML
+report, and with `--gen` a `qcc` Makefile, a `.build` image fragment and a
+porting README.
+
+The part that makes it more than a grep: **it separates findings in shared code
+from findings isolated in a platform backend.** libuv has 22 `epoll_ctl` call
+sites — all in `src/unix/linux.c`. A QNX build never compiles that file; it
+compiles a new backend. The real work is one new file, not a rewrite of fifty
+thousand lines. Naive scanners call libuv hopeless. `qnxport` scores the shared
+code and reports the backend separately.
+
+It also reads combinations. `epoll` + `timerfd` + `signalfd` in one project is
+not three function swaps, it is an event-loop rewrite, and the report says so in
+plain language.
+
+## How we built it
+
+- Dependency-free Node.js. 34 rules, each with the QNX equivalent, why the
+  Linux API cannot be shimmed, the documentation to read, and a confidence level.
+- A comment stripper that preserves byte offsets, so the scanner does not flag
+  its own documentation (this bug was found by scanning the QNX port itself).
+- A scoring model that combines severity-weighted density with a cap per
+  distinct blocker in shared code — because 40 findings in 200,000 lines is not
+  "99% fine" if two of them are the event loop.
+- 22 tests: rule definitions, comment handling, line numbering, backend
+  classification, scoring bounds, directory skipping, generated artifacts.
+
+## How it uses QNX 8.0
+
+This is the part the rules ask us to be specific about:
+
+- **`examples/qnx-daemon`** is a QNX-native daemon written against the 8.0 API:
+  `ChannelCreate`, `ConnectAttach`, `MsgReceive`, `MsgSendPulse`,
+  `SIGEV_PULSE_INIT`, `timer_create`, `MsgError`, `_PULSE_CODE_MINAVAIL`. It
+  replaces an epoll/timerfd/signalfd/inotify daemon.
+- **`src/gen.js`** emits a Makefile that calls `qcc -Vgcc_nto$(QNX_ARCH)`, and a
+  `.build` image fragment using `procnto-v8.0` and `mkifs` syntax.
+- **Every rule** encodes a documented QNX 8.0 API mapping, not a generic guess.
+- **`docs/codelab.md`** is the full port walkthrough, including the one API with
+  no QNX equivalent (`inotify` on a plain directory) and what to do instead.
+
+## Challenges
+
+The honest one: the QNX SDP is not redistributable and needs a myQNX account, so
+the reference port was written against the documentation before a compiler ever
+saw it. Getting `qcc` to accept it was its own bug hunt, and the fixes are in
+`examples/qnx-daemon/PORT-NOTES.md`.
+
+The second: precision. A static scanner that flags a mention in a comment, or a
+`#ifdef`-guarded include in a file that would not compile for QNX anyway, is
+worse than no scanner. Most of the engineering went into not reporting things.
+
+## Accomplishments
+
+- Scores across real projects are distinguishable: curl 80, libuv 65, nginx 35,
+  and a Linux daemon that is epoll-shaped from top to bottom scores 1.
+- The same daemon after porting scores 100.
+- The tool found a false-positive class in itself — comments — when pointed at
+  its own QNX port.
+
+## What we learned
+
+Porting is an event-model problem before it is an API problem. Swapping
+`epoll_wait` for `poll` compiles and still does not work; rebuilding around a
+channel and pulses does. A tool that only counts API calls teaches the wrong
+lesson.
+
+## What's next
+
+- `#ifdef` awareness, so conditional includes are reported as conditional.
+- A rule pack per QNX release, versioned, so the mappings can be corrected
+  without a code change.
+
+## Try it
+
+```sh
+node src/cli.js examples/linux-daemon     # 1/100
+node src/cli.js examples/qnx-daemon       # 100/100
+npm test                                  # 22 tests
+```
