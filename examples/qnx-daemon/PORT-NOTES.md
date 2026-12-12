@@ -1,9 +1,21 @@
 # Port notes — sensord, Linux → QNX 8.0
 
-This directory is the *after* of the porting demo. It is written against the
-QNX 8.0 documentation but has **not been compiled here**: the QNX SDP is not
-installed on this machine, and it is not redistributable. Treat it as a
-reference implementation, not a binary.
+This directory is the *after* of the porting demo. It **builds with the real
+QNX SDP 8.0** on Windows:
+
+```
+$ qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord src/main.c -lsocket
+$ # exit 0, no warnings
+$ to-x86_64-readelf -h sensord
+Class:   ELF64
+Type:    DYN (Position-Independent Executable file)
+Machine: Advanced Micro Devices X86-64
+```
+
+14,872 bytes, linking `libsocket.so.4`, `libc.so.6` and `libgcc_s.so.1`, with
+`/usr/lib/ldqnx-64.so.2` as the interpreter. The full transcript is in
+`docs/qnx-build-proof.txt`. It is not a bootable image: `mkifs` needs a BSP
+`raw.boot` that the base SDP does not ship.
 
 `qnxport examples/qnx-daemon` reports 100/100 with no findings — the target
 state for the Linux original, which scores 1/100.
@@ -32,12 +44,31 @@ The blocking call is also where a real product would add its scheduling policy:
 `MsgReceive` blocks the thread in the kernel, so the thread consumes no CPU
 while idle and wakes with the priority the pulse was sent at.
 
+## What the first real compile caught
+
+Written against the documentation, the file did not link. Two things were
+missing, and only one of them is a porting issue:
+
+1. **`accept()` needs its three arguments.** The call was `accept(fd)`. That is
+   not a QNX difference — glibc has the same three-argument signature, so this
+   would not have compiled on Linux either. It is what happens when code is
+   written from documentation and never built.
+2. **`-lsocket` is a separate library.** On glibc the socket calls live in
+   libc; on QNX 8 they are in `libsocket.so.4` and the link fails with
+   `undefined reference to socket/accept/bind/listen` until you add it. This
+   *is* a real Linux → QNX difference, and a generated Makefile that omits it
+   wastes an afternoon.
+
 ## Building against a real SDP
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
-qcc -Vgcc_ntoaarch64le -O2 -Wall -o sensord src/main.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -o sensord src/main.c -lsocket
 ```
+
+`scripts/qnx-build.ps1` does this on Windows: it finds `qnxsdp-env.bat` under
+`QNX_SDP_ROOT`, `C:\qnx800`, `D:\qnx800` or `~/qnx800`, then calls `qcc` with
+`-lsocket` for the selected architecture.
 
 `qnxport --gen` writes a Makefile, a `.build` fragment and a porting README for
 the Linux original if you want the generated starting point instead.

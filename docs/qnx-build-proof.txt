@@ -1,0 +1,38 @@
+# QNX 8.0 build evidence
+
+Host: Windows 11, QNX SDP 8.0 (non-commercial single-user seat)
+Date: 2026-12-12
+
+## Toolchain
+
+```
+Toolchain:  12.2.0	Version:  gcc_ntox86_64
+```
+
+## Build
+
+```
+$ qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord examples/qnx-daemon/src/main.c -lsocket
+# no output, exit 0
+```
+
+## Binary
+
+```
+14872 bytes
+Class:                             ELF64
+Type:                              DYN (Position-Independent Executable file)
+Machine:                           Advanced Micro Devices X86-64
+
+0x0000000000000001 (NEEDED) Shared library: [libsocket.so.4]
+0x0000000000000001 (NEEDED) Shared library: [libc.so.6]
+0x0000000000000001 (NEEDED) Shared library: [libgcc_s.so.1]
+
+interpreter: /usr/lib/ldqnx-64.so.2
+```
+
+## Notes
+
+- `-lsocket` is required on QNX 8: glibc folds the socket calls into libc, QNX keeps them in libsocket.
+- The binary links libsocket.so.4, libc.so.6 and libgcc_s.so.1, and is a 64-bit x86 ELF PIE.
+- No QEMU image is included: building one needs a BSP `raw.boot` that the base SDP does not ship. The compile and link above are the evidence.

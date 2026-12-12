@@ -63,7 +63,7 @@ static void *accept_thread(void *arg) {
     struct accept_args *a = arg;
 
     for (;;) {
-        int fd = accept(a->listener);
+        int fd = accept(a->listener, NULL, NULL);
         if (fd < 0) {
             if (errno == EINTR) {
                 continue;

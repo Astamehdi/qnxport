@@ -1,6 +1,6 @@
 {
   "name": "qnxport",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Linux → QNX 8.0 portability scanner: find what breaks, see the QNX equivalent, generate the build files.",
   "type": "module",
   "bin": {

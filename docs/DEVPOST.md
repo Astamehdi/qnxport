@@ -54,16 +54,24 @@ This is the part the rules ask us to be specific about:
   replaces an epoll/timerfd/signalfd/inotify daemon.
 - **`src/gen.js`** emits a Makefile that calls `qcc -Vgcc_nto$(QNX_ARCH)`, and a
   `.build` image fragment using `procnto-v8.0` and `mkifs` syntax.
+- **It is built with the real SDP, not just described.** `qcc -Vgcc_ntox86_64`
+  compiles `examples/qnx-daemon` to a 14,872-byte ELF64 PIE linking
+  `libsocket.so.4`, `libc.so.6` and `libgcc_s.so.1`, with
+  `/usr/lib/ldqnx-64.so.2` as its interpreter. The transcript and
+  `readelf` dump are in `docs/qnx-build-proof.txt`.
 - **Every rule** encodes a documented QNX 8.0 API mapping, not a generic guess.
 - **`docs/codelab.md`** is the full port walkthrough, including the one API with
   no QNX equivalent (`inotify` on a plain directory) and what to do instead.
 
 ## Challenges
 
-The honest one: the QNX SDP is not redistributable and needs a myQNX account, so
-the reference port was written against the documentation before a compiler ever
-saw it. Getting `qcc` to accept it was its own bug hunt, and the fixes are in
-`examples/qnx-daemon/PORT-NOTES.md`.
+The honest one: the QNX SDP is not redistributable, so the reference port was
+written against the documentation before any compiler saw it — and then the
+compiler disagreed. `accept()` was missing two arguments (a bug on Linux too,
+not a porting issue), and the link failed until `-lsocket` was added, because
+QNX keeps the socket calls out of libc. Both fixes are in
+`examples/qnx-daemon/PORT-NOTES.md`, and the generated Makefile now ships
+`-lsocket` by default.
 
 The second: precision. A static scanner that flags a mention in a comment, or a
 `#ifdef`-guarded include in a file that would not compile for QNX anyway, is

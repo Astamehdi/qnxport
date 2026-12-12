@@ -43,11 +43,20 @@ Write-Host "SDP    $envBat"
 Write-Host "Source $src"
 Write-Host "Arch   $Arch"
 
-$cmd = 'call "' + $envBat + '" >nul && qcc -Vgcc_nto' + $Arch + ' -O2 -Wall -Wextra -o "' + $Out + '" "' + $src + '"'
-cmd /c $cmd
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "qcc failed with exit code $LASTEXITCODE" -ForegroundColor Red
-    exit $LASTEXITCODE
+# -lsocket is not optional on QNX: socket(), bind() and accept() live there,
+# not in libc the way glibc folds them in.
+$qcc = 'qcc -Vgcc_nto' + $Arch
+$cmd = 'call "' + $envBat + '" >nul 2>&1 && ' + $qcc + ' -O2 -Wall -Wextra -o "' + $Out + '" "' + $src + '" -lsocket'
+$log = Join-Path $env:TEMP ('qnxport-build-' + $PID + '.log')
+& cmd /c ($cmd + ' > "' + $log + '" 2>&1')
+$code = $LASTEXITCODE
+if (Test-Path $log) {
+    Get-Content $log | ForEach-Object { Write-Host $_ }
+    Remove-Item $log -Force
+}
+if ($code -ne 0) {
+    Write-Host "qcc failed with exit code $code" -ForegroundColor Red
+    exit $code
 }
 
 $bin = Get-Item $Out

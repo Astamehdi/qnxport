@@ -50,6 +50,8 @@ test('makefile uses qcc and the requested arch', () => {
   assert.match(mk, /qcc -Vgcc_nto\$\(QNX_ARCH\)/);
   assert.match(mk, /SRCS\s+:= main\.c net\.c/);
   assert.match(mk, /QNX_ARCH\s+\?= aarch64le/);
+  // Found by the first real qcc link: sockets are not in libc on QNX.
+  assert.match(mk, /LDLIBS\s+\?= -lsocket/);
 });
 
 test('build file is a valid-looking image fragment', () => {

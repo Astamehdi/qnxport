@@ -133,10 +133,13 @@ work. It is not a promise about hours.
 
 - This is **static text analysis**, not a compiler. It does not know your
   `#ifdef`s, your build flags, or which files your CMake actually compiles.
-- It does not verify that the QNX replacement compiles. Nothing here links
-  against the QNX SDP, which is not redistributable.
-- `examples/qnx-daemon` is a reference port written against the 8.0
-  documentation. It has not been compiled against a real SDP — see
+- It does not compile your code. It tells you what to look at; `qcc` tells you
+  whether you were right.
+- `examples/qnx-daemon` **does compile with the real QNX SDP 8.0**:
+  `qcc -Vgcc_ntox86_64` produces a 14,872-byte ELF64 PIE that links
+  `libsocket.so.4`, `libc.so.6` and `libgcc_s.so.1` with
+  `/usr/lib/ldqnx-64.so.2` as its interpreter. The transcript is in
+  `docs/qnx-build-proof.txt`, and the two fixes the compiler forced are in
   `examples/qnx-daemon/PORT-NOTES.md`.
 - Rules describe documented API availability. If a QNX release adds something,
   the rule is wrong and should be corrected.
