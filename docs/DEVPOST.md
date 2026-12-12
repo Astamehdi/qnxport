@@ -106,12 +106,20 @@ node src/cli.js examples/qnx-daemon       # 100/100
 node --test                               # 22 tests
 ```
 
+- Repo: <https://github.com/Astamehdi/qnxport>
+- Live report (libuv 1.48.0): <https://astamehdi.github.io/qnxport/demo/libuv-1.48.0-qnxport.html>
+- Landing page with the demo video: <https://astamehdi.github.io/qnxport/>
+
 ## Video
 
-`docs/demo/qnxport-demo.mp4` — 60 seconds, no narration, no music. It shows the
-scanner running on the Linux daemon, the generated HTML report for libuv, then
-`qcc` from the QNX 8.0 SDP building the ported daemon and `readelf` confirming
-the ELF64 target. Nothing in it is a mock-up.
+60 seconds, no narration, no music. It shows the scanner running on the Linux
+daemon, the generated HTML report for libuv, then `qcc` from the QNX 8.0 SDP
+building the ported daemon and `readelf` confirming the ELF64 target. Nothing in
+it is a mock-up.
+
+- File: `docs/demo/qnxport-demo.mp4` (3 MB)
+- Stream: <https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4>
+- YouTube: **PASTE-YOUTUBE-URL-HERE**
 
 ## Built with
 

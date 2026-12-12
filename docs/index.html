@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>qnxport — how much of your Linux code is actually portable to QNX 8.0?</title>
+<meta name="description" content="qnxport scans a C/C++ tree and separates findings in shared code from findings in platform backends, then scores QNX 8.0 readiness.">
+<style>
+  :root{
+    --bg:#080b11; --panel:#0f141c; --line:#1e2733; --ink:#e8eef6;
+    --dim:#93a1b5; --faint:#5d6b80; --accent:#3ddad7; --green:#4ec98a;
+    --red:#ff6b5e; --orange:#ffa14a; --yellow:#e5c158;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 15% -10%,#0d1a22 0%,var(--bg) 60%);
+    color:var(--ink); font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh; padding:64px 24px;
+  }
+  .wrap{max-width:860px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:40px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+  .brand b{font:600 19px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.2px}
+  .brand span{color:var(--faint);font-size:14px;margin-left:auto}
+  h1{font-size:34px;line-height:1.2;letter-spacing:-.8px;margin:0 0 18px;font-weight:650}
+  h1 em{font-style:normal;color:var(--accent)}
+  p.lede{color:var(--dim);font-size:17px;max-width:64ch;margin:0 0 32px}
+  .scores{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap;margin:0 0 36px}
+  .card{
+    background:linear-gradient(180deg,var(--panel),#0b1017); border:1px solid var(--line);
+    border-radius:14px; padding:18px 22px; min-width:190px;
+  }
+  .card .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .card .v{font:600 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:6px}
+  .card .s{font-size:13px;color:var(--dim);margin-top:2px}
+  .v.red{color:var(--red)} .v.green{color:var(--green)}
+  .arrow{align-self:center;color:var(--faint);font-size:22px}
+  ul.links{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:640px}
+  ul.links a{
+    display:flex;align-items:baseline;gap:14px;text-decoration:none;color:var(--ink);
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;
+    transition:border-color .15s,transform .15s;
+  }
+  ul.links a:hover{border-color:#2f4a52;transform:translateY(-1px)}
+  ul.links b{font-weight:600;font-size:15px;min-width:190px;color:var(--accent)}
+  ul.links span{color:var(--dim);font-size:14px}
+  pre{
+    background:#0b1017;border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+    overflow:auto;font:13.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe0ee;
+  }
+  pre .c{color:var(--faint)}
+  footer{margin-top:44px;color:var(--faint);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;color:#cfe0ee}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="dot"></div><b>qnxport</b>
+    <span>QNX Global Hackathon 2026 · Developer Tooling &amp; Host Tools</span>
+  </div>
+
+  <h1>How much of your Linux code is <em>actually</em> portable to QNX 8.0?</h1>
+  <p class="lede">
+    Point it at a source tree. It reads 34 rules across epoll, timerfd, signalfd, inotify,
+    <code>/proc</code>, systemd, io_uring, fork/ptrace, SELinux and more — then splits the
+    findings into <b>shared code</b>, which follows you into the port, and
+    <b>platform backends</b>, which a port replaces. One number that means something.
+  </p>
+
+  <div class="scores">
+    <div class="card"><div class="k">Linux daemon</div><div class="v red">1/100</div><div class="s">4 blockers, 21 hits, all shared</div></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="k">Ported to a QNX channel</div><div class="v green">100/100</div><div class="s">0 hits, built with qcc 8.0</div></div>
+    <div class="card"><div class="k">libuv 1.48.0</div><div class="v" style="color:var(--yellow)">65/100</div><div class="s">21 shared · 69 backend-only</div></div>
+  </div>
+
+  <ul class="links">
+    <li><a href="demo/libuv-1.48.0-qnxport.html"><b>Live report</b><span>libuv-1.48.0 scanned — 152 files, 49,992 LOC, the architecture cards</span></a></li>
+    <li><a href="demo/qnxport-demo.mp4"><b>60-second demo</b><span>scanner → report → <code>qcc</code> → <code>readelf</code>, no audio, real output</span></a></li>
+    <li><a href="qnx-build-proof.txt"><b>QNX build proof</b><span>the full <code>qcc</code> and <code>ntox86_64-readelf</code> transcript</span></a></li>
+    <li><a href="https://github.com/Astamehdi/qnxport/blob/main/docs/codelab.md"><b>Porting codelab</b><span>epoll → channel, timerfd → pulses, signalfd → SIGEV_PULSE</span></a></li>
+    <li><a href="https://github.com/Astamehdi/qnxport"><b>Source</b><span>MIT, zero dependencies, <code>node --test</code> → 22 tests</span></a></li>
+  </ul>
+
+  <pre><span class="c">$</span> node src/cli.js examples/linux-daemon
+  score            1/100
+  blockers         4
+  hits             21   <span class="c">(21 shared · 0 backend)</span>
+
+<span class="c">$</span> node src/cli.js examples/qnx-daemon
+  score            100/100   <span class="c">no findings</span></pre>
+
+  <footer>
+    Built against the real QNX SDP 8.0 (<code>qcc -Vgcc_ntox86_64</code>, gcc 12.2.0) on a
+    non-commercial licence. The ported daemon links <code>libsocket.so.4</code> and
+    <code>libc.so.6</code> and runs under <code>/usr/lib/ldqnx-64.so.2</code>.
+  </footer>
+</div>
+</body>
+</html>

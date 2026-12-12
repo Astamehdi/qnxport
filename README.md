@@ -11,6 +11,10 @@ engineer reading the tree for a week, or a build that fails 400 times in a row.
 
 `qnxport` answers it before you install anything.
 
+**[Live report](https://astamehdi.github.io/qnxport/demo/libuv-1.48.0-qnxport.html)** ·
+**[60-second demo](https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4)** ·
+**[landing page](https://astamehdi.github.io/qnxport/)**
+
 ```
 $ qnxport libuv-1.48.0
 
