@@ -13,7 +13,8 @@
   "scripts": {
     "scan": "node src/cli.js",
     "test": "node --test",
-    "demo": "node src/cli.js examples/linux-daemon --gen"
+    "demo": "node src/cli.js examples/linux-daemon --gen",
+    "docs:rules": "node scripts/rules-doc.js"
   },
   "engines": {
     "node": ">=18"

@@ -80,10 +80,16 @@ worse than no scanner. Most of the engineering went into not reporting things.
 ## Accomplishments
 
 - Scores across real projects are distinguishable: curl 80, libuv 65, nginx 35,
-  and a Linux daemon that is epoll-shaped from top to bottom scores 1.
+  redis 85, and a Linux daemon that is epoll-shaped from top to bottom scores 1.
+  The scorer is density-based, so a 214,000-line project is not punished for
+  being large — redis has 43 shared hits and still lands at 85, while a
+  248-line daemon with four blockers lands at 1.
 - The same daemon after porting scores 100.
 - The tool found a false-positive class in itself — comments — when pointed at
   its own QNX port.
+- Every rule is documented: **34 rules, each with the QNX replacement, why the
+  Linux API cannot be shimmed, and the QNX 8.0 documentation to read**
+  (`docs/rules.md`, generated from the rule table so it cannot drift).
 
 ## What we learned
 

@@ -120,6 +120,9 @@ Every run writes three files next to the project (or to `-o`):
 
 Each finding carries the QNX equivalent, why the Linux API cannot be shimmed,
 the documentation to read, a confidence level, and the file:line of every hit.
+The full table, generated from `src/rules.js`, is in
+**[docs/rules.md](docs/rules.md)** — every rule with its QNX replacement and the
+QNX 8.0 documentation to read.
 
 ## Scoring
 
