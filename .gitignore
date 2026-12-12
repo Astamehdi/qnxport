@@ -1,3 +1,5 @@
 node_modules/
 qnxport-out/
 .DS_Store
+takes/
+sensord

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>qnxport</title>
+<style>
+  :root { --bg:#080b11; --panel:#0f141c; --line:#1e2733; --ink:#e8eef6; --dim:#93a1b5; --accent:#3ddad7; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; }
+  body {
+    background:var(--bg); color:var(--ink);
+    font-family:'Segoe UI',system-ui,sans-serif;
+    display:grid; place-items:center;
+    background-image:radial-gradient(900px 500px at 18% 12%, rgba(61,218,215,.10), transparent 60%),
+                     radial-gradient(700px 500px at 88% 88%, rgba(61,218,215,.05), transparent 55%);
+  }
+  .card { width:min(1180px,88vw); }
+  .eyebrow {
+    display:flex; align-items:center; gap:12px;
+    font-size:20px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--dim); margin-bottom:30px;
+  }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px rgba(61,218,215,.8); }
+  h1 {
+    font-family:Georgia,'Times New Roman',serif; font-weight:400;
+    font-size:154px; line-height:.9; margin:0 0 30px; letter-spacing:-.035em;
+  }
+  h1 b { font-weight:400; color:var(--accent); }
+  p { font-size:33px; line-height:1.4; color:var(--dim); margin:0; max-width:900px; }
+  .rule { height:1px; background:var(--line); margin:44px 0 26px; }
+  .meta { display:flex; gap:46px; font-size:21px; color:var(--dim); font-family:ui-monospace,Consolas,monospace; }
+  .meta b { color:var(--ink); font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="eyebrow"><span class="dot"></span>QNX Global Hackathon 2026 · Developer Tooling</div>
+    <h1>qnx<b>port</b></h1>
+    <p>How much of your Linux codebase is actually Linux-shaped? Find out before you install the SDK.</p>
+    <div class="rule"></div>
+    <div class="meta">
+      <span><b>34</b> rules</span>
+      <span><b>0</b> dependencies</span>
+      <span><b>1</b> command</span>
+      <span>github.com/Astamehdi/qnxport</span>
+    </div>
+  </div>
+</body>
+</html>

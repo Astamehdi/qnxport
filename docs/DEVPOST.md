@@ -103,5 +103,18 @@ lesson.
 ```sh
 node src/cli.js examples/linux-daemon     # 1/100
 node src/cli.js examples/qnx-daemon       # 100/100
-npm test                                  # 22 tests
+node --test                               # 22 tests
 ```
+
+## Video
+
+`docs/demo/qnxport-demo.mp4` — 60 seconds, no narration, no music. It shows the
+scanner running on the Linux daemon, the generated HTML report for libuv, then
+`qcc` from the QNX 8.0 SDP building the ported daemon and `readelf` confirming
+the ELF64 target. Nothing in it is a mock-up.
+
+## Built with
+
+- Node.js 18+ (no dependencies)
+- QNX SDP 8.0, `qcc -Vgcc_ntox86_64` (gcc 12.2.0), non-commercial licence
+- The QNX 8.0 documentation for every rule mapping

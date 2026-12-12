@@ -16,7 +16,7 @@ $ qnxport libuv-1.48.0
 
   libuv-1.48.0 → QNX 8.0 readiness
 
-  score            82/100
+  score            65/100
   estimated effort ~61 h
   files / loc      152 / 49992
   build system     CMakeLists.txt, configure.ac
@@ -36,9 +36,9 @@ work is *one new file*, not a rewrite of 50,000 lines. `qnxport` scores the
 shared code and reports backend-only findings separately, so the number means
 something:
 
-- **21 findings in shared code** — these are the ones that follow you.
-- **69 findings in `src/unix/linux.c`, `kqueue.c`, `win/`** — these are the
-  backends a port replaces.
+- **21 hits in shared code** - these are the ones that follow you.
+- **69 hits in `src/unix/linux.c`, `src/unix/kqueue.c`, `src/win/`** - these are
+  the backends a port replaces.
 
 It also reads combinations, not just call sites. `epoll` + `timerfd` +
 `signalfd` in one project is not three function swaps; it is an event-loop
@@ -53,13 +53,20 @@ rewrite, and the report says so:
 
 ## The 30-second demo
 
+[![qnxport report for libuv-1.48.0](docs/demo/report-libuv.png)](docs/demo/qnxport-demo.mp4)
+
+**[Watch the 60-second demo](docs/demo/qnxport-demo.mp4)** — 3 MB, no audio.
+The scanner running on a real daemon, the HTML report above, then `qcc` from the
+QNX 8.0 SDP building the ported daemon and `readelf` confirming the result.
+Everything on screen is real output from this machine.
+
 ```sh
 git clone <this repo>
 cd qnxport
 
 # before: a normal Linux daemon, epoll + timerfd + signalfd + inotify + systemd
 node src/cli.js examples/linux-daemon
-#   score 1/100   ·   4 blockers   ·   3 architecture findings
+#   score 1/100   ·   4 blockers   ·   21 hits, all in shared code
 
 # after: the same daemon rewritten around a QNX channel and pulses
 node src/cli.js examples/qnx-daemon
