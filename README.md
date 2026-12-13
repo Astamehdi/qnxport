@@ -89,6 +89,7 @@ Node 18+. No dependencies, no build step.
 ```sh
 node src/cli.js <path-to-project>          # terminal report
 node src/cli.js <path> --gen               # + qcc Makefile, .build fragment, README
+node src/cli.js <path> --gen --arch x86_64 # generate for a specific target arch
 node src/cli.js <path> -o reports          # choose the output directory
 node src/cli.js <path> --tests             # include test/ and sample/ trees
 node src/cli.js <path> --quiet             # one line, for CI

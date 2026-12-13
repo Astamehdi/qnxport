@@ -53,7 +53,9 @@ This is the part the rules ask us to be specific about:
   `SIGEV_PULSE_INIT`, `timer_create`, `MsgError`, `_PULSE_CODE_MINAVAIL`. It
   replaces an epoll/timerfd/signalfd/inotify daemon.
 - **`src/gen.js`** emits a Makefile that calls `qcc -Vgcc_nto$(QNX_ARCH)`, and a
-  `.build` image fragment using `procnto-v8.0` and `mkifs` syntax.
+  `.build` image fragment using `procnto-v8.0` and `mkifs` syntax, with the
+  startup binary chosen to match the target (`startup-x86`, `startup-aarch64`,
+  `startup-arm`) rather than hardcoded to one architecture.
 - **It is built with the real SDP, not just described.** `qcc -Vgcc_ntox86_64`
   compiles `examples/qnx-daemon` to a 14,872-byte ELF64 PIE linking
   `libsocket.so.4`, `libc.so.6` and `libgcc_s.so.1`, with

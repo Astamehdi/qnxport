@@ -15,6 +15,7 @@ Options:
   -o, --out <dir>     write reports here (default: <path>/qnxport-out)
       --gen           also write a qcc Makefile, .build fragment and porting README
       --name <name>   project name used for generated artifacts
+      --arch <arch>   target architecture for --gen (default: aarch64le)
       --tests         include test/, sample/ and fixture directories
       --no-html       skip the HTML report
       --quiet         only print the score line
@@ -27,13 +28,14 @@ Exit codes:
 `;
 
 function parse(argv) {
-  const opts = { out: null, gen: false, name: null, html: true, quiet: false, target: null, tests: false };
+  const opts = { out: null, gen: false, name: null, arch: 'aarch64le', html: true, quiet: false, target: null, tests: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { help: true };
     else if (a === '-o' || a === '--out') opts.out = argv[++i];
     else if (a === '--gen') opts.gen = true;
     else if (a === '--name') opts.name = argv[++i];
+    else if (a === '--arch') opts.arch = argv[++i];
     else if (a === '--tests') opts.tests = true;
     else if (a === '--no-html') opts.html = false;
     else if (a === '--quiet') opts.quiet = true;
@@ -87,8 +89,8 @@ function main() {
     const sources = [...new Set(res.findings.map((f) => f.file))].filter((f) => f.endsWith('.c'));
     const genDir = path.join(outDir, 'qnx');
     fs.mkdirSync(genDir, { recursive: true });
-    fs.writeFileSync(path.join(genDir, 'Makefile'), makefile({ name: posix(res.project), sources: sources.length ? sources : ['main.c'] }));
-    fs.writeFileSync(path.join(genDir, `${base}.build`), buildFile({ name: posix(res.project) }));
+    fs.writeFileSync(path.join(genDir, 'Makefile'), makefile({ name: posix(res.project), sources: sources.length ? sources : ['main.c'], arch: opts.arch }));
+    fs.writeFileSync(path.join(genDir, `${base}.build`), buildFile({ name: posix(res.project), arch: opts.arch }));
     fs.writeFileSync(
       path.join(genDir, 'README-QNX.md'),
       readme({ name: posix(res.project), plan: res.rules.filter((r) => r.severity === 'blocker' || r.severity === 'high').slice(0, 8) })

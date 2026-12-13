@@ -61,6 +61,17 @@ test('build file is a valid-looking image fragment', () => {
   assert.match(b, /\[type=link\]/);
 });
 
+test('the build file names the startup binary for the requested arch', () => {
+  // A fragment with the wrong startup binary boots to a blank screen, which is
+  // a miserable thing to debug, so the mapping is checked per architecture.
+  assert.match(buildFile({ name: 'sensord', arch: 'aarch64le' }), /startup-aarch64 -v/);
+  assert.match(buildFile({ name: 'sensord', arch: 'x86_64' }), /\[virtual=x86_64,elf\]/);
+  assert.match(buildFile({ name: 'sensord', arch: 'x86_64' }), /startup-x86 -v/);
+  assert.match(buildFile({ name: 'sensord', arch: 'armle-v7' }), /startup-arm -v/);
+  // The generated fragment must not claim mkifs alone can make a bootable x86 image.
+  assert.match(buildFile({ name: 'sensord', arch: 'x86_64' }), /mkqnximage/);
+});
+
 test('readme lists the first findings', () => {
   const md = readme({
     name: 'sensord',
