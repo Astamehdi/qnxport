@@ -11,7 +11,7 @@ screenshot of the generated HTML report, and two rendered cards.
 | 0:07–0:21 | `node src/cli.js examples/linux-daemon` runs and prints `1/100`, 4 blockers, 2 high, 2 medium, and the hit table | "A real Linux daemon: epoll, signalfd, timerfd, inotify, systemd." → "One command. 1/100, four blockers, twenty-one hits, all in shared code." → "epoll_create1 x6, signalfd x1, inotify_init1 x2, /proc x1" |
 | 0:21–0:31 | The HTML report for libuv-1.48.0: 65/100, 152 files, 49,992 LOC, 21 shared / 69 backend, the severity chips and two architecture cards | "It separates shared code from platform backends: libuv scores 65, not 0." → "Findings inside src/unix/linux.c vanish when that backend is replaced." |
 | 0:31–0:53 | `node src/cli.js examples/qnx-daemon` prints `100/100`, then `.\scripts\qnx-build.ps1` calls `qcc -Vgcc_ntox86_64` and links `sensord` (14.5 KB), then `ntox86_64-readelf` prints `Class: ELF64`, `Type: DYN`, `Machine: AMD x86-64` and the three `NEEDED` libraries | "The ported daemon: 100/100, no findings." → "Then the real test: qcc -Vgcc_ntox86_64 from the QNX 8.0 SDP." → "ELF64 PIE, 14,872 bytes, links libsocket.so.4 and libc.so.6." → "Interpreter /usr/lib/ldqnx-64.so.2: a real QNX 8.0 target binary." |
-| 0:53–1:00 | End card: `Scan. Port. Verify.`, the repo URL, 1/100 → 100/100, qcc 8.0 · gcc 12.2.0 · x86_64 | — |
+| 0:53–1:00 | End card: `Scan. Port. Verify.`, the repo URL, 1/100 → 100/100, qcc 8.0 · gcc 12.2.0 · x86_64 | "The same binary boots and runs on QNX 8.0 under QEMU." |
 
 ## How it was recorded
 

@@ -53,9 +53,10 @@ try {
         "crop=1240:500:0:32,scale=1920:-2:flags=lanczos,pad=1920:1080:0:(oh-ih)/2:color=$ink,$capB,fade=t=in:st=0:d=0.4,fade=t=out:st=21.1:d=0.4,format=yuv420p" `
         -c:v libx264 -crf 18 -preset medium -an 'takes\part4.mp4'
 
-    # 5) End card.
+    # 5) End card, with the last thing a judge should remember: it runs.
+    $capE = "drawtext=fontfile='$font':textfile='$caps/e1.txt':fontsize=36:fontcolor=white:box=1:boxcolor=black@0.62:boxborderw=16:x=(w-text_w)/2:y=h-96:enable='between(t,0,8)'"
     & $ff -hide_banner -loglevel error -y -framerate 30 -loop 1 -t 8 -i 'docs\demo\card-end.png' -vf `
-        "scale=1920:1080,zoompan=z='min(1+0.0005*on,1.03)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=30,fade=t=in:st=0:d=0.5,fade=t=out:st=7.4:d=0.6,format=yuv420p" `
+        "scale=1920:1080,zoompan=z='min(1+0.0005*on,1.03)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=30,$capE,fade=t=in:st=0:d=0.5,fade=t=out:st=7.4:d=0.6,format=yuv420p" `
         -c:v libx264 -crf 18 -preset medium -an 'takes\part5.mp4'
 
     # 6) Join. Identical encoder settings, so the concat demuxer can copy.
