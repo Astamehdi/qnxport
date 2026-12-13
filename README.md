@@ -161,6 +161,15 @@ work. It is not a promise about hours.
 A false positive costs a minute. A missed `io_uring` dependency costs a week.
 The rules are deliberately biased toward the first.
 
+## Porting codelab
+
+[`docs/codelab.md`](docs/codelab.md) — *Port a Linux daemon to QNX 8.0 in 20
+minutes*. It walks the same daemon the scanner scores at 1/100 through the
+rewrite: channel and pulses, `timerfd` → `SIGEV_PULSE`, `signalfd` →
+`sigwaitinfo()`, the `inotify` gap and the two honest options, `systemd` → the
+`.build` startup script, then a real `qcc` build. Read it rendered at
+<https://astamehdi.github.io/qnxport/codelab.html>.
+
 ## Tests
 
 ```sh

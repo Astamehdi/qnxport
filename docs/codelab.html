@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Port a Linux daemon to QNX 8.0 in 20 minutes</title>
+<meta name="description" content="A step-by-step QNX 8.0 porting codelab: epoll to a channel, timerfd to pulses, signalfd to SIGEV_PULSE.">
+<style>
+  :root{
+    --bg:#080b11; --panel:#0f141c; --panel2:#0c1119; --line:#1e2733; --ink:#e8eef6;
+    --dim:#93a1b5; --faint:#5d6b80; --accent:#3ddad7; --green:#4ec98a; --amber:#e5c158;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.68 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  .shell{display:grid;grid-template-columns:288px minmax(0,860px);gap:56px;
+         max-width:1260px;margin:0 auto;padding:56px 32px 120px}
+  nav{position:sticky;top:56px;align-self:start;font-size:14px}
+  nav .home{display:flex;align-items:center;gap:9px;margin-bottom:22px;text-decoration:none;color:var(--ink)}
+  nav .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  nav .home b{font:600 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  nav ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+  nav li a{display:block;padding:5px 0 5px 14px;color:var(--dim);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+  nav li a:hover{color:var(--ink);border-left-color:var(--accent)}
+  main{min-width:0}
+  h1{font-size:40px;line-height:1.15;letter-spacing:-1.2px;margin:0 0 22px;font-weight:680}
+  h2{font-size:25px;letter-spacing:-.5px;margin:52px 0 14px;padding-top:8px;font-weight:640}
+  h3{font-size:19px;margin:32px 0 10px}
+  p{color:#d3dfea;margin:0 0 18px}
+  a{color:var(--accent)}
+  strong{color:#fff;font-weight:620}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;
+       background:#131c26;border:1px solid #1d2733;border-radius:5px;padding:1.5px 5px;color:#cfe6f5}
+  .code{background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:0 0 22px;overflow:hidden}
+  .code .lang{font:11px/1 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;
+              color:var(--faint);padding:10px 16px;border-bottom:1px solid var(--line);background:#0a0f16}
+  .code pre{margin:0;padding:16px 18px;overflow:auto}
+  .code pre code{background:none;border:0;padding:0;font-size:14.5px;line-height:1.62;color:#d6e2ee}
+  table{border-collapse:collapse;width:100%;margin:0 0 22px;font-size:15.5px}
+  th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line)}
+  th{color:var(--faint);font-weight:500;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
+  td{color:#d3dfea}
+  blockquote{margin:0 0 22px;padding:14px 18px;border-left:3px solid var(--accent);
+             background:#0d1720;border-radius:0 10px 10px 0}
+  blockquote p{margin:0;color:#c3d4e2}
+  ul,ol{margin:0 0 22px;padding-left:22px;color:#d3dfea}
+  li{margin:6px 0}
+  hr{border:0;border-top:1px solid var(--line);margin:44px 0}
+  @media (max-width:900px){
+    .shell{grid-template-columns:1fr;gap:24px;padding:32px 20px 80px}
+    nav{position:static}
+    nav ol{display:none}
+    h1{font-size:31px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav>
+    <a class="home" href="index.html"><span class="dot"></span><b>qnxport</b></a>
+    <ol>
+      <li><a href="#step-0-see-the-problem">Step 0 — See the problem</a></li>
+      <li><a href="#step-1-replace-the-loop-not-the-calls">Step 1 — Replace the loop, not the calls</a></li>
+      <li><a href="#step-2-timerfd-posix-timer-with-a-pulse">Step 2 — `timerfd` → POSIX timer with a pulse</a></li>
+      <li><a href="#step-3-signalfd-sigwaitinfo-in-a-thread">Step 3 — `signalfd` → `sigwaitinfo()` in a thread</a></li>
+      <li><a href="#step-4-inotify-there-is-no-equivalent">Step 4 — `inotify` → there is no equivalent</a></li>
+      <li><a href="#step-5-systemd-the-startup-script">Step 5 — `systemd` → the startup script</a></li>
+      <li><a href="#step-6-re-scan">Step 6 — Re-scan</a></li>
+      <li><a href="#step-7-build-it-for-real">Step 7 — Build it for real</a></li>
+      <li><a href="#what-to-take-away">What to take away</a></li>
+      <li><a href="#where-qnxport-stops">Where qnxport stops</a></li>
+    </ol>
+  </nav>
+  <main>
+<h1>Port a Linux daemon to QNX 8.0 in 20 minutes</h1>
+<p>A codelab for <a href="https://github.com/Astamehdi/qnxport/blob/main/README.md" class="ext">qnxport</a>. You will take a working Linux daemon — <code>epoll</code>, <code>timerfd</code>, <code>signalfd</code>, <code>inotify</code>, <code>systemd</code> — and rewrite its event model around a QNX channel and pulses.</p>
+<p>You need: a terminal, Node 18+, and (for the last step only) the QNX SDP. Steps 1–6 run without it.</p>
+<p>The finished code is in [<code>examples/qnx-daemon</code>](../examples/qnx-daemon). The original is in [<code>examples/linux-daemon</code>](../examples/linux-daemon).</p>
+<hr>
+<h2 id="step-0-see-the-problem">Step 0 — See the problem</h2>
+<div class="code"><div class="lang">sh</div><pre><code>node src/cli.js examples/linux-daemon</code></pre></div>
+<div class="code"><div class="lang">text</div><pre><code>  score            1/100
+  findings         4 blocker, 2 high, 2 medium
+  split            21 in shared code, 0 isolated in a platform backend
+
+  ARCHITECTURE
+  • The event loop is the Linux/BSD loop, not a portable one
+  • It reads kernel state straight out of /proc or /sys
+  • Service lifecycle is delegated to systemd</code></pre></div>
+<p>Open <code>examples/linux-daemon/qnxport-out/linux-daemon-qnxport.html</code>. Read the architecture section first, then the blockers. The order matters: the blockers are symptoms, the architecture is the disease.</p>
+<p><strong>The daemon under test</strong> has four event sources:</p>
+<table><thead><tr><th>Source</th><th>Linux mechanism</th></tr></thead><tbody>
+<tr><td>incoming connections</td><td><code>epoll</code> on a listener socket</td></tr>
+<tr><td>5-second tick</td><td><code>timerfd</code></td></tr>
+<tr><td>shutdown</td><td><code>signalfd</code></td></tr>
+<tr><td>config changes</td><td><code>inotify</code></td></tr>
+</tbody></table>
+<p>Four descriptors, one <code>epoll_wait</code>. On QNX there is no descriptor set to wait on, so the whole shape has to change before any individual call can be fixed.</p>
+<hr>
+<h2 id="step-1-replace-the-loop-not-the-calls">Step 1 — Replace the loop, not the calls</h2>
+<p>QNX gives you a <strong>channel</strong>. Threads and interrupts send <strong>pulses</strong> into it; the main thread blocks in <code>MsgReceive()</code>. A pulse is a fixed 8-byte event with no reply, which is exactly what an event loop wants.</p>
+<div class="code"><div class="lang">c</div><pre><code>#include &lt;sys/neutrino.h&gt;
+
+int chid = ChannelCreate(0);
+int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);</code></pre></div>
+<p>Now every event source becomes a producer of the same thing:</p>
+<div class="code"><div class="lang">c</div><pre><code>MsgSendPulse(coid, -1, PULSE_TICK, 0);   /* priority -1 = inherit */</code></pre></div>
+<p>and the main loop becomes one blocking call and a <code>switch</code>:</p>
+<div class="code"><div class="lang">c</div><pre><code>for (;;) {
+    struct _pulse pulse;
+    int rcvid = MsgReceive(chid, &amp;pulse, sizeof(pulse), NULL);
+
+    if (rcvid != 0) {          /* a real message, not a pulse */
+        MsgError(rcvid, ENOSYS);
+        continue;
+    }
+
+    switch (pulse.code) {
+    case PULSE_CONN:   /* a connection arrived  */ break;
+    case PULSE_TICK:   /* 5 seconds passed       */ break;
+    case PULSE_SIGNAL: /* SIGTERM                */ break;
+    }
+}</code></pre></div>
+<p>This is the whole trick. <code>epoll_ctl(ADD)</code>, the interest set, the readiness array — all of it disappears. There is nothing to register, because the kernel delivers the event to you.</p>
+<blockquote><p><strong>Why pulses and not signals?</strong> A pulse carries a code and a 32-bit value, and it is queued in order with other messages. Signals coalesce, and the handler runs on whatever thread happens to be scheduled.</p></blockquote>
+<hr>
+<h2 id="step-2-timerfd-posix-timer-with-a-pulse">Step 2 — <code>timerfd</code> → POSIX timer with a pulse</h2>
+<p>Linux:</p>
+<div class="code"><div class="lang">c</div><pre><code>int tfd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK);
+struct itimerspec its = { .it_interval = {5,0}, .it_value = {5,0} };
+timerfd_settime(tfd, 0, &amp;its, NULL);</code></pre></div>
+<p>QNX:</p>
+<div class="code"><div class="lang">c</div><pre><code>struct sigevent tev;
+SIGEV_PULSE_INIT(&amp;tev, coid, SIGEV_PULSE_PRIO_INHERIT, PULSE_TICK, 0);
+
+timer_t tid;
+timer_create(CLOCK_MONOTONIC, &amp;tev, &amp;tid);
+
+struct itimerspec its;
+memset(&amp;its, 0, sizeof(its));
+its.it_interval.tv_sec = 5;
+its.it_value.tv_sec = 5;
+timer_settime(tid, 0, &amp;its, NULL);</code></pre></div>
+<p>Same POSIX timer, different delivery: the expiry becomes a pulse instead of a readable counter. You also lose the "how many expirations did I miss" count — if that matters, carry it in <code>pulse.value.sival_int</code>.</p>
+<hr>
+<h2 id="step-3-signalfd-sigwaitinfo-in-a-thread">Step 3 — <code>signalfd</code> → <code>sigwaitinfo()</code> in a thread</h2>
+<p>Linux reads signals from a descriptor. QNX has no such descriptor, so you block the signals and let one thread wait for them:</p>
+<div class="code"><div class="lang">c</div><pre><code>/* in main(), BEFORE creating any thread */
+sigset_t blocked;
+sigemptyset(&amp;blocked);
+sigaddset(&amp;blocked, SIGINT);
+sigaddset(&amp;blocked, SIGTERM);
+sigprocmask(SIG_BLOCK, &amp;blocked, NULL);</code></pre></div>
+<div class="code"><div class="lang">c</div><pre><code>static void *signal_thread(void *arg) {
+    sigset_t set;
+    sigemptyset(&amp;set);
+    sigaddset(&amp;set, SIGINT);
+    sigaddset(&amp;set, SIGTERM);
+
+    for (;;) {
+        siginfo_t info;
+        int sig = sigwaitinfo(&amp;set, &amp;info);
+        if (sig &lt; 0) continue;
+        MsgSendPulse(coid, -1, PULSE_SIGNAL, sig);
+        if (sig == SIGTERM) return NULL;
+    }
+}</code></pre></div>
+<p>**The <code>sigprocmask</code> must run before <code>pthread_create</code>.** If a worker thread has the signal unblocked, the kernel may deliver it there instead, and your signal thread waits forever. This is the single most common bug in QNX ports.</p>
+<hr>
+<h2 id="step-4-inotify-there-is-no-equivalent">Step 4 — <code>inotify</code> → there is no equivalent</h2>
+<p>This is the honest part of the codelab. Linux can watch a directory:</p>
+<div class="code"><div class="lang">c</div><pre><code>int fd = inotify_init1(IN_NONBLOCK);
+inotify_add_watch(fd, "/etc/sensord", IN_CLOSE_WRITE | IN_MOVED_TO);</code></pre></div>
+<p>QNX cannot. <code>ionotify()</code> reports readiness on <strong>resource-manager and device descriptors</strong> — things a driver exposes — not on ordinary files in a filesystem. A directory on a QNX filesystem has no event source to subscribe to.</p>
+<p>Two real options:</p>
+<ol><li><strong>Poll.</strong> Cheap and honest for a handful of config files. Remember the mtime, <code>stat()</code> it on each tick:</li></ol>
+<p>   ``<code>c    if (st.st_mtime != last_mtime) { last_mtime = st.st_mtime; reload(); }    </code>``</p>
+<ol><li><strong>Own the file.</strong> If you control how the config is written, make the writer talk to your resource manager and send a pulse. Now you have events again, because you are the filesystem.</li></ol>
+<p>The reference port uses option 1. Choosing the boring option and writing down why is the difference between a port and a rewrite.</p>
+<hr>
+<h2 id="step-5-systemd-the-startup-script">Step 5 — <code>systemd</code> → the startup script</h2>
+<p><code>sd_notify(0, "READY=1")</code> has nowhere to go. Readiness is whatever the boot script waits for:</p>
+<div class="code"><div class="lang">c</div><pre><code>[+script] .script = {
+    display_msg "sensord starting"
+    sensord &amp;
+    waitfor /dev/sensord 10
+    display_msg "ready"
+}</code></pre></div>
+<p>If the daemon registers a path with a resource manager, <code>waitfor</code> is a real readiness check. If it does not, the script cannot know — so either register a path or accept that "ready" means "started".</p>
+<p><code>qnxport --gen</code> writes a starting <code>.build</code> fragment with this shape.</p>
+<hr>
+<h2 id="step-6-re-scan">Step 6 — Re-scan</h2>
+<div class="code"><div class="lang">sh</div><pre><code>node src/cli.js examples/qnx-daemon</code></pre></div>
+<div class="code"><div class="lang">text</div><pre><code>  score            100/100
+  findings         0 blocker, 0 high, 0 medium, 0 low</code></pre></div>
+<p>Zero findings is the goal, and it is achievable because the port no longer *contains* Linux APIs. It is not a proof of correctness — that needs a compiler.</p>
+<hr>
+<h2 id="step-7-build-it-for-real">Step 7 — Build it for real</h2>
+<p>Steps 1–6 need nothing but Node. This step needs the QNX SDP 8.0.</p>
+<div class="code"><div class="lang">sh</div><pre><code># Windows: the repo ships the wrapper, it finds the SDP and calls qcc
+.\scripts\qnx-build.ps1
+
+# Linux/macOS, with the SDP environment loaded
+source ~/qnx800/qnxsdp-env.sh
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord examples/qnx-daemon/src/main.c -lsocket</code></pre></div>
+<p>Two things bite here, both of them real:</p>
+<ul><li>**<code>-lsocket</code> is not optional.** glibc folds <code>socket()</code>, <code>bind()</code> and <code>accept()</code> into libc. QNX keeps them in <code>libsocket</code>, so the link fails with undefined references until you add it. The generated Makefile ships it by default.</li><li>**<code>accept()</code> takes three arguments.** The reference port had the two-argument form — a bug on Linux as well, but one the Linux compiler happened not to catch.</li></ul>
+<p>Check the compiler is the cross one, not the host one:</p>
+<div class="code"><div class="lang">sh</div><pre><code>qcc -Vgcc_ntox86_64 -E -dM - &lt;/dev/null | grep __QNX__</code></pre></div>
+<p>and check what came out:</p>
+<div class="code"><div class="lang">sh</div><pre><code>ntox86_64-readelf -hld sensord | grep -E 'Class|Type|Machine|NEEDED|interpreter'</code></pre></div>
+<div class="code"><div class="lang">text</div><pre><code>  Class:      ELF64
+  Type:       DYN (Position-Independent Executable file)
+  Machine:    Advanced Micro Devices X86-64
+  [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+  NEEDED      libsocket.so.4
+  NEEDED      libc.so.6
+  NEEDED      libgcc_s.so.1</code></pre></div>
+<p>For ARM, the same command with <code>-Vgcc_ntoaarch64le</code> (and still <code>-lsocket</code>).</p>
+<p>To run it, copy the binary to a target that is already running QNX 8.0:</p>
+<div class="code"><div class="lang">sh</div><pre><code>scp sensord root@&lt;target&gt;:/tmp/
+ssh root@&lt;target&gt; /tmp/sensord 7700</code></pre></div>
+<p>Expected output on the target:</p>
+<div class="code"><div class="lang">text</div><pre><code>sensord listening on 7700, watch dir /etc/sensord
+connection accepted (fd 3)
+tick: 1</code></pre></div>
+<p>There is no QEMU image in this repo. Building one needs a BSP with a bootable <code>raw.boot</code>, which the base SDP does not ship — so the compile, the link and the <code>readelf</code> above are the evidence, and they are reproducible with one command.</p>
+<hr>
+<h2 id="what-to-take-away">What to take away</h2>
+<ol><li><strong>Port the event model first.</strong> Fixing individual calls inside an <code>epoll</code> loop produces code that compiles and still does not work.</li><li><strong>Pulses are the QNX event primitive.</strong> One channel, one <code>MsgReceive</code>, one <code>switch</code>. Timers, signals, drivers and threads all feed it.</li><li><strong>Block signals before you create threads</strong>, or delivery is a coin flip.</li><li><strong>Not every API has a twin.</strong> <code>inotify</code> does not. Decide, write it down, move on — a documented compromise beats a hidden one.</li><li>**<code>fork()</code> works but <code>posix_spawn()</code> is the QNX default.** Threads are cheap; duplicating an address space is not.</li></ol>
+<h2 id="where-qnxport-stops">Where qnxport stops</h2>
+<p>It finds the work. It does not do it, and it cannot compile the result without an SDP. Treat the report as the first hour of a port, not the last.</p>
+  </main>
+</div>
+</body>
+</html>

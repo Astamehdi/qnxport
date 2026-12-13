@@ -63,6 +63,39 @@ This is the part the rules ask us to be specific about:
 - **`docs/codelab.md`** is the full port walkthrough, including the one API with
   no QNX equivalent (`inotify` on a plain directory) and what to do instead.
 
+## Build and run
+
+- **QNX version:** QNX SDP 8.0, installed through QNX Software Center
+  (non-commercial single-user licence).
+- **Target:** `x86_64`. The scanner is a host tool (Windows, macOS, Linux); the
+  reference daemon is compiled for QNX 8.0 x86_64.
+- **Toolchain:** `qcc -Vgcc_ntox86_64`, gcc 12.2.0.
+
+The scanner needs Node 18+, no dependencies:
+
+```sh
+git clone https://github.com/Astamehdi/qnxport
+cd qnxport
+node src/cli.js examples/linux-daemon      # 1/100
+node src/cli.js examples/qnx-daemon        # 100/100
+node --test                                # 22 tests
+```
+
+The QNX build needs the SDP:
+
+```sh
+# Windows
+.\scripts\qnx-build.ps1
+# Linux / macOS, after sourcing qnxsdp-env.sh
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord examples/qnx-daemon/src/main.c -lsocket
+```
+
+For reviewers checking the QNX connection, the files that matter are
+`examples/qnx-daemon/src/main.c` (channel, pulses, `SIGEV_PULSE_INIT`, timer),
+`src/gen.js` (emits the `qcc` Makefile and the `.build` image fragment),
+`src/rules.js` (every Linux → QNX mapping), and `docs/qnx-build-proof.txt`
+(the `qcc` and `ntox86_64-readelf` transcript).
+
 ## Challenges
 
 The honest one: the QNX SDP is not redistributable, so the reference port was
@@ -115,6 +148,9 @@ node --test                               # 22 tests
 - Repo: <https://github.com/Astamehdi/qnxport>
 - Live report (libuv 1.48.0): <https://astamehdi.github.io/qnxport/demo/libuv-1.48.0-qnxport.html>
 - Landing page with the demo video: <https://astamehdi.github.io/qnxport/>
+- **Codelab** (Best Codelab / Tutorial): <https://astamehdi.github.io/qnxport/codelab.html>
+  — *Port a Linux daemon to QNX 8.0 in 20 minutes*, rendered with a section index,
+  or as Markdown at `docs/codelab.md`.
 
 ## Video
 
@@ -132,3 +168,12 @@ it is a mock-up.
 - Node.js 18+ (no dependencies)
 - QNX SDP 8.0, `qcc -Vgcc_ntox86_64` (gcc 12.2.0), non-commercial licence
 - The QNX 8.0 documentation for every rule mapping
+
+## Submission assets
+
+Upload in this order in the Devpost gallery:
+
+1. `docs/devpost/01-thumbnail.png` — use as the project thumbnail.
+2. `docs/devpost/02-scan.png` — the scanner on the Linux daemon.
+3. `docs/devpost/03-report.png` — the libuv report.
+4. `docs/devpost/04-build.png` — `qcc` and `readelf` on the built binary.

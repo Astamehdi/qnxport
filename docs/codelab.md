@@ -236,32 +236,68 @@ Zero findings is the goal, and it is achievable because the port no longer
 
 ## Step 7 — Build it for real
 
+Steps 1–6 need nothing but Node. This step needs the QNX SDP 8.0.
+
 ```sh
+# Windows: the repo ships the wrapper, it finds the SDP and calls qcc
+.\scripts\qnx-build.ps1
+
+# Linux/macOS, with the SDP environment loaded
 source ~/qnx800/qnxsdp-env.sh
-qcc -Vgcc_ntoaarch64le -O2 -Wall -o sensord src/main.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord examples/qnx-daemon/src/main.c -lsocket
 ```
+
+Two things bite here, both of them real:
+
+- **`-lsocket` is not optional.** glibc folds `socket()`, `bind()` and `accept()`
+  into libc. QNX keeps them in `libsocket`, so the link fails with undefined
+  references until you add it. The generated Makefile ships it by default.
+- **`accept()` takes three arguments.** The reference port had the two-argument
+  form — a bug on Linux as well, but one the Linux compiler happened not to
+  catch.
 
 Check the compiler is the cross one, not the host one:
 
 ```sh
-qcc -Vgcc_ntoaarch64le -E -dM - </dev/null | grep __QNX__
+qcc -Vgcc_ntox86_64 -E -dM - </dev/null | grep __QNX__
 ```
 
-Copy it to a target, or boot the x86_64 image that ships with the SDP in QEMU
-(see the SDP quickstart for the exact invocation):
+and check what came out:
+
+```sh
+ntox86_64-readelf -hld sensord | grep -E 'Class|Type|Machine|NEEDED|interpreter'
+```
+
+```
+  Class:      ELF64
+  Type:       DYN (Position-Independent Executable file)
+  Machine:    Advanced Micro Devices X86-64
+  [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+  NEEDED      libsocket.so.4
+  NEEDED      libc.so.6
+  NEEDED      libgcc_s.so.1
+```
+
+For ARM, the same command with `-Vgcc_ntoaarch64le` (and still `-lsocket`).
+
+To run it, copy the binary to a target that is already running QNX 8.0:
 
 ```sh
 scp sensord root@<target>:/tmp/
 ssh root@<target> /tmp/sensord 7700
 ```
 
-On the target:
+Expected output on the target:
 
 ```
 sensord listening on 7700, watch dir /etc/sensord
 connection accepted (fd 3)
 tick: 1
 ```
+
+There is no QEMU image in this repo. Building one needs a BSP with a bootable
+`raw.boot`, which the base SDP does not ship — so the compile, the link and the
+`readelf` above are the evidence, and they are reproducible with one command.
 
 ---
 

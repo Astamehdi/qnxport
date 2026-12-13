@@ -14,7 +14,8 @@
     "scan": "node src/cli.js",
     "test": "node --test",
     "demo": "node src/cli.js examples/linux-daemon --gen",
-    "docs:rules": "node scripts/rules-doc.js"
+    "docs:rules": "node scripts/rules-doc.js",
+    "docs:codelab": "node scripts/codelab-html.js"
   },
   "engines": {
     "node": ">=18"
