@@ -69,6 +69,7 @@
       <li><a href="#step-5-systemd-the-startup-script">Step 5 — <code>systemd</code> → the startup script</a></li>
       <li><a href="#step-6-re-scan">Step 6 — Re-scan</a></li>
       <li><a href="#step-7-build-it-for-real">Step 7 — Build it for real</a></li>
+      <li><a href="#check-yourself">Check yourself</a></li>
       <li><a href="#what-to-take-away">What to take away</a></li>
       <li><a href="#where-qnxport-stops">Where qnxport stops</a></li>
     </ol>
@@ -77,6 +78,13 @@
 <h1>Port a Linux daemon to QNX 8.0 in 20 minutes</h1>
 <p>A codelab for <a href="https://github.com/Astamehdi/qnxport/blob/main/README.md" class="ext">qnxport</a>. You will take a working Linux daemon — <code>epoll</code>, <code>timerfd</code>, <code>signalfd</code>, <code>inotify</code>, <code>systemd</code> — and rewrite its event model around a QNX channel and pulses.</p>
 <p>You need: a terminal, Node 18+, and (for the last step only) the QNX SDP. Steps 1–6 run without it.</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody>
+<tr><td><strong>Level</strong></td><td>Intermediate — you should be comfortable with C and with a build log</td></tr>
+<tr><td><strong>Time</strong></td><td>20 minutes for steps 0–6, another 15 if you install the SDP and build</td></tr>
+<tr><td><strong>You need</strong></td><td>Node 18+, a copy of this repo, and a QNX SDP 8.0 for step 7</td></tr>
+<tr><td><strong>You get</strong></td><td>A daemon that scores 1/100 before, 100/100 after, and a <code>qcc</code> target binary</td></tr>
+<tr><td><strong>Cost</strong></td><td>Free. The QNX non-commercial licence costs nothing and the scanner has no dependencies.</td></tr>
+</tbody></table>
 <p>The finished code is in <a href="https://github.com/Astamehdi/qnxport/tree/main/examples/qnx-daemon" class="ext"><code>examples/qnx-daemon</code></a>. The original is in <a href="https://github.com/Astamehdi/qnxport/tree/main/examples/linux-daemon" class="ext"><code>examples/linux-daemon</code></a>.</p>
 <hr>
 <h2 id="step-0-see-the-problem">Step 0 — See the problem</h2>
@@ -249,6 +257,17 @@ QNX qnxport 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 connection accepted (fd 4)
 tick: 1</code></pre></div>
 <p>Full transcript: <a href="https://github.com/Astamehdi/qnxport/blob/main/docs/qnx-run-proof.txt" class="ext"><code>docs/qnx-run-proof.txt</code></a>.</p>
+<hr>
+<h2 id="check-yourself">Check yourself</h2>
+<table><thead><tr><th>You should see</th><th>Where</th></tr></thead><tbody>
+<tr><td><code>1/100</code>, 4 blockers, all in shared code</td><td><code>node src/cli.js examples/linux-daemon</code></td></tr>
+<tr><td><code>100/100</code>, no findings</td><td><code>node src/cli.js examples/qnx-daemon</code></td></tr>
+<tr><td><code># pass 22</code></td><td><code>node --test</code></td></tr>
+<tr><td>exit 0, no warnings</td><td>the <code>qcc</code> line in step 7</td></tr>
+<tr><td><code>Class: ELF64</code>, <code>Type: DYN</code>, <code>Machine: … X86-64</code></td><td><code>ntox86_64-readelf -hld sensord</code></td></tr>
+<tr><td><code>sensord listening on 7700</code></td><td>the QNX console</td></tr>
+</tbody></table>
+<p>If the last two are true, you have ported a daemon and proved it runs. That is the whole exercise.</p>
 <hr>
 <h2 id="what-to-take-away">What to take away</h2>
 <ol><li><strong>Port the event model first.</strong> Fixing individual calls inside an <code>epoll</code> loop produces code that compiles and still does not work.</li><li><strong>Pulses are the QNX event primitive.</strong> One channel, one <code>MsgReceive</code>, one <code>switch</code>. Timers, signals, drivers and threads all feed it.</li><li><strong>Block signals before you create threads</strong>, or delivery is a coin flip.</li><li><strong>Not every API has a twin.</strong> <code>inotify</code> does not. Decide, write it down, move on — a documented compromise beats a hidden one.</li><li>**<code>fork()</code> works but <code>posix_spawn()</code> is the QNX default.** Threads are cheap; duplicating an address space is not.</li></ol>

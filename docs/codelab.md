@@ -7,6 +7,14 @@ model around a QNX channel and pulses.
 You need: a terminal, Node 18+, and (for the last step only) the QNX SDP. Steps
 1–6 run without it.
 
+| | |
+|---|---|
+| **Level** | Intermediate — you should be comfortable with C and with a build log |
+| **Time** | 20 minutes for steps 0–6, another 15 if you install the SDP and build |
+| **You need** | Node 18+, a copy of this repo, and a QNX SDP 8.0 for step 7 |
+| **You get** | A daemon that scores 1/100 before, 100/100 after, and a `qcc` target binary |
+| **Cost** | Free. The QNX non-commercial licence costs nothing and the scanner has no dependencies. |
+
 The finished code is in [`examples/qnx-daemon`](../examples/qnx-daemon). The
 original is in [`examples/linux-daemon`](../examples/linux-daemon).
 
@@ -337,6 +345,22 @@ tick: 1
 ```
 
 Full transcript: [`docs/qnx-run-proof.txt`](../docs/qnx-run-proof.txt).
+
+---
+
+## Check yourself
+
+| You should see | Where |
+|---|---|
+| `1/100`, 4 blockers, all in shared code | `node src/cli.js examples/linux-daemon` |
+| `100/100`, no findings | `node src/cli.js examples/qnx-daemon` |
+| `# pass 22` | `node --test` |
+| exit 0, no warnings | the `qcc` line in step 7 |
+| `Class: ELF64`, `Type: DYN`, `Machine: … X86-64` | `ntox86_64-readelf -hld sensord` |
+| `sensord listening on 7700` | the QNX console |
+
+If the last two are true, you have ported a daemon and proved it runs. That is
+the whole exercise.
 
 ---
 
