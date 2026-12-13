@@ -63,10 +63,10 @@
     <ol>
       <li><a href="#step-0-see-the-problem">Step 0 — See the problem</a></li>
       <li><a href="#step-1-replace-the-loop-not-the-calls">Step 1 — Replace the loop, not the calls</a></li>
-      <li><a href="#step-2-timerfd-posix-timer-with-a-pulse">Step 2 — `timerfd` → POSIX timer with a pulse</a></li>
-      <li><a href="#step-3-signalfd-sigwaitinfo-in-a-thread">Step 3 — `signalfd` → `sigwaitinfo()` in a thread</a></li>
-      <li><a href="#step-4-inotify-there-is-no-equivalent">Step 4 — `inotify` → there is no equivalent</a></li>
-      <li><a href="#step-5-systemd-the-startup-script">Step 5 — `systemd` → the startup script</a></li>
+      <li><a href="#step-2-timerfd-posix-timer-with-a-pulse">Step 2 — <code>timerfd</code> → POSIX timer with a pulse</a></li>
+      <li><a href="#step-3-signalfd-sigwaitinfo-in-a-thread">Step 3 — <code>signalfd</code> → <code>sigwaitinfo()</code> in a thread</a></li>
+      <li><a href="#step-4-inotify-there-is-no-equivalent">Step 4 — <code>inotify</code> → there is no equivalent</a></li>
+      <li><a href="#step-5-systemd-the-startup-script">Step 5 — <code>systemd</code> → the startup script</a></li>
       <li><a href="#step-6-re-scan">Step 6 — Re-scan</a></li>
       <li><a href="#step-7-build-it-for-real">Step 7 — Build it for real</a></li>
       <li><a href="#what-to-take-away">What to take away</a></li>
@@ -77,7 +77,7 @@
 <h1>Port a Linux daemon to QNX 8.0 in 20 minutes</h1>
 <p>A codelab for <a href="https://github.com/Astamehdi/qnxport/blob/main/README.md" class="ext">qnxport</a>. You will take a working Linux daemon — <code>epoll</code>, <code>timerfd</code>, <code>signalfd</code>, <code>inotify</code>, <code>systemd</code> — and rewrite its event model around a QNX channel and pulses.</p>
 <p>You need: a terminal, Node 18+, and (for the last step only) the QNX SDP. Steps 1–6 run without it.</p>
-<p>The finished code is in [<code>examples/qnx-daemon</code>](../examples/qnx-daemon). The original is in [<code>examples/linux-daemon</code>](../examples/linux-daemon).</p>
+<p>The finished code is in <a href="https://github.com/Astamehdi/qnxport/tree/main/examples/qnx-daemon" class="ext"><code>examples/qnx-daemon</code></a>. The original is in <a href="https://github.com/Astamehdi/qnxport/tree/main/examples/linux-daemon" class="ext"><code>examples/linux-daemon</code></a>.</p>
 <hr>
 <h2 id="step-0-see-the-problem">Step 0 — See the problem</h2>
 <div class="code"><div class="lang">sh</div><pre><code>node src/cli.js examples/linux-daemon</code></pre></div>

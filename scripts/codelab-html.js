@@ -25,21 +25,29 @@ function link(href) {
 }
 
 function inline(text) {
-  return text
+  // Links first: their labels may contain `code`, which must not be split away.
+  const stash = [];
+  const withHoles = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+    stash.push({ label, href });
+    return `\u0000${stash.length - 1}\u0000`;
+  });
+
+  const rendered = withHoles
     .split(/(`[^`]+`)/g)
     .map((part) => {
       if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) {
         return `<code>${esc(part.slice(1, -1))}</code>`;
       }
-      return esc(part)
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
-          const url = link(href);
-          const ext = /^https?:/.test(url) ? ' class="ext"' : '';
-          return `<a href="${escAttr(url)}"${ext}>${label}</a>`;
-        });
+      return esc(part).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     })
     .join('');
+
+  return rendered.replace(/\u0000(\d+)\u0000/g, (_, n) => {
+    const { label, href } = stash[Number(n)];
+    const url = link(href);
+    const ext = /^https?:/.test(url) ? ' class="ext"' : '';
+    return `<a href="${escAttr(url)}"${ext}>${inline(label)}</a>`;
+  });
 }
 
 const slug = (s) =>
@@ -222,7 +230,7 @@ const html = `<!doctype html>
   <nav>
     <a class="home" href="index.html"><span class="dot"></span><b>qnxport</b></a>
     <ol>
-${toc.map((t) => `      <li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('\n')}
+${toc.map((t) => `      <li><a href="#${t.id}">${inline(t.text)}</a></li>`).join('\n')}
     </ol>
   </nav>
   <main>
