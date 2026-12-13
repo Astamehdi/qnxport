@@ -1,5 +1,7 @@
 # Devpost submission draft — QNX Global Hackathon 2026
 
+**Submitted 13 Dec 2026:** <https://devpost.com/software/qnxport-acf5bn>
+
 Category: **Developer Tooling & Host Tools**
 
 ## Inspiration
@@ -41,7 +43,7 @@ plain language.
 - A scoring model that combines severity-weighted density with a cap per
   distinct blocker in shared code — because 40 findings in 200,000 lines is not
   "99% fine" if two of them are the event loop.
-- 22 tests: rule definitions, comment handling, line numbering, backend
+- 23 tests: rule definitions, comment handling, line numbering, backend
   classification, scoring bounds, directory skipping, generated artifacts.
 
 ## How it uses QNX 8.0
@@ -87,7 +89,7 @@ git clone https://github.com/Astamehdi/qnxport
 cd qnxport
 node src/cli.js examples/linux-daemon      # 1/100
 node src/cli.js examples/qnx-daemon        # 100/100
-node --test                                # 22 tests
+node --test                                # 23 tests
 ```
 
 The QNX build needs the SDP:
@@ -155,7 +157,7 @@ lesson.
 ```sh
 node src/cli.js examples/linux-daemon     # 1/100
 node src/cli.js examples/qnx-daemon       # 100/100
-node --test                               # 22 tests
+node --test                               # 23 tests
 ```
 
 - Repo: <https://github.com/Astamehdi/qnxport>

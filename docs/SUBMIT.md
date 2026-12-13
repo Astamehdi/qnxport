@@ -1,12 +1,13 @@
 # Submission checklist
 
-Deadline: **15 Dec 2026, 19:00 GMT** (14:00 ET). Everything that can be done
-without your account is done. What is left needs your login.
+**Submitted 13 Dec 2026.** Devpost: <https://devpost.com/software/qnxport-acf5bn>
+The entry can still be edited until **15 Dec 2026, 19:00 GMT** (14:00 ET).
 
 ## Already live
 
 | Thing | URL |
 |---|---|
+| Devpost project (public) | https://devpost.com/software/qnxport-acf5bn |
 | Repo (public, MIT) | https://github.com/Astamehdi/qnxport |
 | Landing page | https://astamehdi.github.io/qnxport/ |
 | Live report (libuv) | https://astamehdi.github.io/qnxport/demo/libuv-1.48.0-qnxport.html |
@@ -21,39 +22,40 @@ without your account is done. What is left needs your login.
 Published 13 Dec 2026, visibility **Publique**: <https://youtu.be/vkY-J4aOd2M>
 (1:01, no audio, checks passed, no copyright claims).
 
-## 2. Submit on Devpost (5 min)
+## 2. Devpost — done
 
-<https://qnx.devpost.com/> → **Submit project**
+Submitted 13 Dec 2026, status **SUBMITTED**, category **Developer Tooling & Host
+Tools**, codelab field filled for the **Best Codelab / Tutorial** bonus.
+
+<https://devpost.com/software/qnxport-acf5bn>
 
 | Field | Value |
 |---|---|
 | Project name | `qnxport` |
-| Elevator pitch | Point it at a Linux C/C++ tree: what will not survive QNX 8.0, what replaces it, how much code is affected. Findings in shared code are scored separately from backends a port replaces. Emits the `qcc` Makefile and `.build` fragment. The reference port is built with the real SDP and booted on QNX 8.0 under QEMU. |
+| Elevator pitch | Linux C/C++ in, QNX 8.0 readiness out: what breaks, what replaces it, and how much code is affected. Shared code is scored apart from backend-only hits. |
 | Category | **Developer Tooling & Host Tools** |
 | Built with | `node.js`, `qnx`, `c`, `cli`, `static-analysis`, `qcc` |
 | Video | `https://youtu.be/vkY-J4aOd2M` |
 | Repository | `https://github.com/Astamehdi/qnxport` |
 | Try it out | `https://astamehdi.github.io/qnxport/` |
-| Thumbnail | `docs/devpost/01-thumbnail.png` |
-| Gallery | `02-scan.png`, `03-report.png`, `04-build.png` (in that order) |
+| Thumbnail | `docs/devpost/01-thumbnail.png` (uploaded) |
+| Gallery | `02-scan.png`, `03-report.png`, `04-build.png` (uploaded, captioned) |
 | Best Codelab / Tutorial | `https://astamehdi.github.io/qnxport/codelab.html` |
 
-Story: paste `docs/DEVPOST.md` from *Inspiration* down to *Built with*. It is
-plain Markdown and Devpost renders it.
-
-Then read the preview once: the video must play, the repo link must resolve, and
-the category must say **Developer Tooling & Host Tools**.
+Additional info: Individual, Morocco, new project, Developer Tooling & Host
+Tools, repo + build/run instructions (QNX 8.0, x86_64 QEMU, `qcc
+-Vgcc_ntox86_64`), QNX-use explanation, codelab URL, AI-tools disclosure.
 
 ## 3. Before you close the tab
 
-- [ ] Submitted (Devpost sends a confirmation)
-- [ ] Video is Public, not Unlisted
-- [ ] Repo still shows **MIT license** in the About box
-- [ ] `node src/cli.js examples/linux-daemon` prints `1/100` on a clean clone
+- [x] Submitted (Devpost confirmation shown)
+- [x] Video is Public, not Unlisted
+- [x] Repo still shows **MIT license** in the About box
+- [x] `node src/cli.js examples/linux-daemon` prints `1/100` on a clean clone
 
 ## Why this should place
 
-- It is a real tool, not a demo: 34 rules, 22 tests, four real projects scored.
+- It is a real tool, not a demo: 34 rules, 23 tests, four real projects scored.
 - The QNX connection is provable in one command — `scripts/qnx-build.ps1` compiles
   the reference daemon with the real SDP, and `docs/qnx-build-proof.txt` shows
   the ELF64 output. Then `docs/qnx-run-proof.txt` shows that binary booted on a

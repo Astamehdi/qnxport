@@ -21,6 +21,9 @@ engineer reading the tree for a week, or a build that fails 400 times in a row.
 Built with the real `qcc -Vgcc_ntox86_64` and **booted on QNX 8.0 under QEMU** —
 [build transcript](docs/qnx-build-proof.txt) · [run transcript](docs/qnx-run-proof.txt).
 
+Submitted to the **QNX Global Hackathon 2026** (Developer Tooling & Host Tools):
+<https://devpost.com/software/qnxport-acf5bn>.
+
 ```
 $ qnxport libuv-1.48.0
 
