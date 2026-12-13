@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: tests
+        run: node --test
+      - name: the demo daemon scores 1/100
+        run: node src/cli.js examples/linux-daemon | grep -q '1/100'
+      - name: the ported daemon scores 100/100
+        run: node src/cli.js examples/qnx-daemon | grep -q '100/100'
