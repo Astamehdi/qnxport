@@ -14,8 +14,12 @@ Machine: Advanced Micro Devices X86-64
 
 14,872 bytes, linking `libsocket.so.4`, `libc.so.6` and `libgcc_s.so.1`, with
 `/usr/lib/ldqnx-64.so.2` as the interpreter. The full transcript is in
-`docs/qnx-build-proof.txt`. It is not a bootable image: `mkifs` needs a BSP
-`raw.boot` that the base SDP does not ship.
+`docs/qnx-build-proof.txt`.
+
+It also **runs**. The ELF is added to a `mkqnximage` boot image and booted under
+QEMU; `docs/qnx-run-proof.txt` is the serial console: `QNX qnxport 8.0.0 …
+x86pc x86_64`, `sensord listening on 7700`, `connection accepted (fd 4)`,
+`tick: 1`, `tick: 2`, and the process visible in `pidin ar`.
 
 `qnxport examples/qnx-daemon` reports 100/100 with no findings — the target
 state for the Linux original, which scores 1/100.

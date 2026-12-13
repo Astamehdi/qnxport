@@ -1,0 +1,76 @@
+﻿The reference daemon, running on QNX 8.0 under QEMU
+==================================================
+
+Compiling is half the proof. This transcript is the other half: the same
+`sensord` binary that `scripts/qnx-build.ps1` produces, executing on a real
+QNX 8.0 kernel, accepting a TCP connection, and driving its timer.
+
+Nothing here is edited except line endings and the QEMU escape banner. The
+prompt is `#` because the guest is root, as QEMU images from `mkqnximage` are.
+
+Host
+----
+  QEMU emulator version 11.1.0
+  QNX SDP 8.0, qcc -Vgcc_ntox86_64 (gcc 12.2.0)
+  Image built with the SDP's own mkqnximage (--type=qemu --arch=x86_64)
+  Guest: 1 GB, 2 CPUs, virtio-net user networking, hostfwd tcp:7700
+
+Build
+-----
+  mkqnximage --noprompt --type=qemu --hostname=qnxport --build
+  # ifs_files.custom lists "sensord"; the ELF is copied to
+  # C:\qnx800\target\qnx\x86_64\sensord so mkifs pulls it into the boot image.
+
+Run
+---
+  qemu-system-x86_64 -m 1G -smp 2 -cpu max \
+    -drive file=output/disk-qemu,format=raw,if=ide,id=drv0 \
+    -kernel output/ifs.bin -display none -no-reboot \
+    -serial tcp:127.0.0.1:4555,server=on,wait=off \
+    -netdev user,id=n0,hostfwd=tcp:127.0.0.1:7700-:7700 \
+    -device virtio-net-pci,netdev=n0
+
+Transcript (serial console, 2026-12-13)
+---------------------------------------
+  # uname -a
+  QNX qnxport 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+  # ls -l /proc/boot/sensord
+  -r-xr-xr-x  1 root root 12288 2026-12-13 00:13 /proc/boot/sensord
+
+  # /proc/boot/sensord 7700 &
+  [1] 634882
+  sensord listening on 7700, watch dir /etc/sensord
+
+  # (host opens 127.0.0.1:7700 -> forwarded to the guest)
+  connection accepted (fd 4)
+  tick: 1
+  tick: 2
+
+  # pidin ar | grep sensord
+    634882 /proc/boot/sensord 7700
+    638996 grep sensord
+
+What each line proves
+---------------------
+  uname -a                 The kernel is QNX 8.0.0 on x86_64, not Linux.
+  ls -l /proc/boot/sensord The binary is in the boot image, mode 0555.
+  listening on 7700        bind() + listen() succeeded on QNX's libsocket.
+  connection accepted      accept4()/accept() returned a live fd; the daemon
+                           reports it through the channel it created.
+  tick: N                  The 1 s POSIX timer fires and the pulse is delivered
+                           to the channel -- timer_create + MsgReceivePulse work.
+  pidin                    The process is alive in the QNX process table.
+
+Reproduce it
+------------
+  1. Install QNX SDP 8.0 and QEMU.
+  2. cd takes/qemu  (or an empty directory) and run
+     mkqnximage --noprompt --type=qemu --hostname=qnxport --build
+  3. Build the daemon and drop it in the target tree:
+       powershell -ExecutionPolicy Bypass -File scripts/qnx-build.ps1
+       copy sensord C:\qnx800\target\qnx\x86_64\sensord
+  4. Add `sensord` to local/snippets/ifs_files.custom, then
+     mkqnximage --noprompt --build
+  5. Start QEMU with the command above and run
+       powershell -ExecutionPolicy Bypass -File scripts/qnx-run-capture.ps1

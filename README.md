@@ -57,7 +57,7 @@ rewrite, and the report says so:
   • It reaches past libc into the Linux kernel
 ```
 
-## The 30-second demo
+## The 60-second demo
 
 [![qnxport report for libuv-1.48.0](docs/demo/report-libuv.png)](docs/demo/qnxport-demo.mp4)
 
@@ -157,6 +157,10 @@ work. It is not a promise about hours.
   `/usr/lib/ldqnx-64.so.2` as its interpreter. The transcript is in
   `docs/qnx-build-proof.txt`, and the two fixes the compiler forced are in
   `examples/qnx-daemon/PORT-NOTES.md`.
+- **And it runs.** The binary is baked into a `mkqnximage` boot image and booted
+  under QEMU: `uname -a` reports `QNX qnxport 8.0.0 … x86pc x86_64`, the daemon
+  accepts a TCP connection through its channel, its 1 s timer delivers pulses,
+  and `pidin` shows it alive. Transcript: `docs/qnx-run-proof.txt`.
 - Rules describe documented API availability. If a QNX release adds something,
   the rule is wrong and should be corrected.
 

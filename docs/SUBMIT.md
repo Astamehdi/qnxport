@@ -13,6 +13,7 @@ without your account is done. What is left needs your login.
 | Video file (3 MB, 60 s) | https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4 |
 | Codelab | https://astamehdi.github.io/qnxport/codelab.html |
 | Build proof | https://astamehdi.github.io/qnxport/qnx-build-proof.txt |
+| Run proof (QEMU) | https://astamehdi.github.io/qnxport/qnx-run-proof.txt |
 
 ## 1. Upload the video to YouTube (5 min)
 
@@ -59,7 +60,8 @@ the category must say **Developer Tooling & Host Tools**.
 - It is a real tool, not a demo: 34 rules, 22 tests, four real projects scored.
 - The QNX connection is provable in one command — `scripts/qnx-build.ps1` compiles
   the reference daemon with the real SDP, and `docs/qnx-build-proof.txt` shows
-  the ELF64 output.
+  the ELF64 output. Then `docs/qnx-run-proof.txt` shows that binary booted on a
+  QNX 8.0 image under QEMU: accepted connection, timer pulses, `pidin`.
 - The split between shared code and platform backends is the argument judges
   have not seen before: it turns "porting is hopeless" into "here is the one
   file you rewrite".

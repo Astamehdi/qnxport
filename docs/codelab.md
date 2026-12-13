@@ -280,7 +280,7 @@ ntox86_64-readelf -hld sensord | grep -E 'Class|Type|Machine|NEEDED|interpreter'
 
 For ARM, the same command with `-Vgcc_ntoaarch64le` (and still `-lsocket`).
 
-To run it, copy the binary to a target that is already running QNX 8.0:
+If you have a QNX target, copy the binary to it and run it:
 
 ```sh
 scp sensord root@<target>:/tmp/
@@ -295,9 +295,48 @@ connection accepted (fd 3)
 tick: 1
 ```
 
-There is no QEMU image in this repo. Building one needs a BSP with a bootable
-`raw.boot`, which the base SDP does not ship — so the compile, the link and the
-`readelf` above are the evidence, and they are reproducible with one command.
+No target? The SDP can build one. `mkqnximage` ships with it and makes a
+bootable QEMU image without any extra BSP:
+
+```sh
+mkdir qemu-demo && cd qemu-demo
+mkqnximage --noprompt --type=qemu --hostname=qnxport --build
+```
+
+Copy the binary into the SDP target tree so `mkifs` picks it up, add the name to
+`local/snippets/ifs_files.custom`, and rebuild:
+
+```sh
+cp sensord "$QNX_TARGET/x86_64/sensord"
+echo sensord >> local/snippets/ifs_files.custom
+mkqnximage --noprompt --build
+```
+
+Then boot it and talk to the guest console:
+
+```sh
+qemu-system-x86_64 -m 1G -smp 2 -cpu max \
+  -drive file=output/disk-qemu,format=raw,if=ide,id=drv0 \
+  -kernel output/ifs.bin -display none -no-reboot \
+  -serial tcp:127.0.0.1:4555,server=on,wait=off \
+  -netdev user,id=n0,hostfwd=tcp:127.0.0.1:7700-:7700 \
+  -device virtio-net-pci,netdev=n0
+```
+
+Connect to `127.0.0.1:4555`, and you are on the guest's console. This is the
+transcript from the run this codelab was written against:
+
+```
+# uname -a
+QNX qnxport 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# /proc/boot/sensord 7700 &
+[1] 634882
+# sensord listening on 7700, watch dir /etc/sensord
+connection accepted (fd 4)
+tick: 1
+```
+
+Full transcript: [`docs/qnx-run-proof.txt`](../docs/qnx-run-proof.txt).
 
 ---
 

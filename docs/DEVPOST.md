@@ -59,6 +59,13 @@ This is the part the rules ask us to be specific about:
   `libsocket.so.4`, `libc.so.6` and `libgcc_s.so.1`, with
   `/usr/lib/ldqnx-64.so.2` as its interpreter. The transcript and
   `readelf` dump are in `docs/qnx-build-proof.txt`.
+- **It runs on QNX, not just on the compiler.** The ELF is baked into a
+  `mkqnximage` boot image and booted under QEMU. `uname -a` answers
+  `QNX qnxport 8.0.0 … x86pc x86_64`; the daemon prints
+  `sensord listening on 7700`, accepts a TCP connection, prints
+  `connection accepted (fd 4)`, and its 1 s timer prints `tick: 1`, `tick: 2`.
+  `pidin ar` shows the process in the QNX process table. Transcript:
+  `docs/qnx-run-proof.txt`.
 - **Every rule** encodes a documented QNX 8.0 API mapping, not a generic guess.
 - **`docs/codelab.md`** is the full port walkthrough, including the one API with
   no QNX equivalent (`inotify` on a plain directory) and what to do instead.
@@ -93,8 +100,9 @@ qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord examples/qnx-daemon/src/main.c 
 For reviewers checking the QNX connection, the files that matter are
 `examples/qnx-daemon/src/main.c` (channel, pulses, `SIGEV_PULSE_INIT`, timer),
 `src/gen.js` (emits the `qcc` Makefile and the `.build` image fragment),
-`src/rules.js` (every Linux → QNX mapping), and `docs/qnx-build-proof.txt`
-(the `qcc` and `ntox86_64-readelf` transcript).
+`src/rules.js` (every Linux → QNX mapping), `docs/qnx-build-proof.txt`
+(the `qcc` and `ntox86_64-readelf` transcript), and `docs/qnx-run-proof.txt`
+(the same binary executing on a booted QNX 8.0 image).
 
 ## Challenges
 

@@ -219,14 +219,36 @@ qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o sensord examples/qnx-daemon/src/main.c 
   NEEDED      libc.so.6
   NEEDED      libgcc_s.so.1</code></pre></div>
 <p>For ARM, the same command with <code>-Vgcc_ntoaarch64le</code> (and still <code>-lsocket</code>).</p>
-<p>To run it, copy the binary to a target that is already running QNX 8.0:</p>
+<p>If you have a QNX target, copy the binary to it and run it:</p>
 <div class="code"><div class="lang">sh</div><pre><code>scp sensord root@&lt;target&gt;:/tmp/
 ssh root@&lt;target&gt; /tmp/sensord 7700</code></pre></div>
 <p>Expected output on the target:</p>
 <div class="code"><div class="lang">text</div><pre><code>sensord listening on 7700, watch dir /etc/sensord
 connection accepted (fd 3)
 tick: 1</code></pre></div>
-<p>There is no QEMU image in this repo. Building one needs a BSP with a bootable <code>raw.boot</code>, which the base SDP does not ship — so the compile, the link and the <code>readelf</code> above are the evidence, and they are reproducible with one command.</p>
+<p>No target? The SDP can build one. <code>mkqnximage</code> ships with it and makes a bootable QEMU image without any extra BSP:</p>
+<div class="code"><div class="lang">sh</div><pre><code>mkdir qemu-demo &amp;&amp; cd qemu-demo
+mkqnximage --noprompt --type=qemu --hostname=qnxport --build</code></pre></div>
+<p>Copy the binary into the SDP target tree so <code>mkifs</code> picks it up, add the name to <code>local/snippets/ifs_files.custom</code>, and rebuild:</p>
+<div class="code"><div class="lang">sh</div><pre><code>cp sensord "$QNX_TARGET/x86_64/sensord"
+echo sensord &gt;&gt; local/snippets/ifs_files.custom
+mkqnximage --noprompt --build</code></pre></div>
+<p>Then boot it and talk to the guest console:</p>
+<div class="code"><div class="lang">sh</div><pre><code>qemu-system-x86_64 -m 1G -smp 2 -cpu max \
+  -drive file=output/disk-qemu,format=raw,if=ide,id=drv0 \
+  -kernel output/ifs.bin -display none -no-reboot \
+  -serial tcp:127.0.0.1:4555,server=on,wait=off \
+  -netdev user,id=n0,hostfwd=tcp:127.0.0.1:7700-:7700 \
+  -device virtio-net-pci,netdev=n0</code></pre></div>
+<p>Connect to <code>127.0.0.1:4555</code>, and you are on the guest's console. This is the transcript from the run this codelab was written against:</p>
+<div class="code"><div class="lang">text</div><pre><code># uname -a
+QNX qnxport 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# /proc/boot/sensord 7700 &amp;
+[1] 634882
+# sensord listening on 7700, watch dir /etc/sensord
+connection accepted (fd 4)
+tick: 1</code></pre></div>
+<p>Full transcript: <a href="https://github.com/Astamehdi/qnxport/blob/main/docs/qnx-run-proof.txt" class="ext"><code>docs/qnx-run-proof.txt</code></a>.</p>
 <hr>
 <h2 id="what-to-take-away">What to take away</h2>
 <ol><li><strong>Port the event model first.</strong> Fixing individual calls inside an <code>epoll</code> loop produces code that compiles and still does not work.</li><li><strong>Pulses are the QNX event primitive.</strong> One channel, one <code>MsgReceive</code>, one <code>switch</code>. Timers, signals, drivers and threads all feed it.</li><li><strong>Block signals before you create threads</strong>, or delivery is a coin flip.</li><li><strong>Not every API has a twin.</strong> <code>inotify</code> does not. Decide, write it down, move on — a documented compromise beats a hidden one.</li><li>**<code>fork()</code> works but <code>posix_spawn()</code> is the QNX default.** Threads are cheap; duplicating an address space is not.</li></ol>
