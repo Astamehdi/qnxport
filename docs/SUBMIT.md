@@ -11,19 +11,15 @@ without your account is done. What is left needs your login.
 | Landing page | https://astamehdi.github.io/qnxport/ |
 | Live report (libuv) | https://astamehdi.github.io/qnxport/demo/libuv-1.48.0-qnxport.html |
 | Video file (3 MB, 60 s) | https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4 |
+| Video on YouTube (public) | https://youtu.be/vkY-J4aOd2M |
 | Codelab | https://astamehdi.github.io/qnxport/codelab.html |
 | Build proof | https://astamehdi.github.io/qnxport/qnx-build-proof.txt |
 | Run proof (QEMU) | https://astamehdi.github.io/qnxport/qnx-run-proof.txt |
 
-## 1. Upload the video to YouTube (5 min)
+## 1. YouTube — done
 
-- File: `D:\qnxport\docs\demo\qnxport-demo.mp4`
-- Visibility: **Public** (Devpost rejects unlisted/private)
-- Title: `qnxport — Linux to QNX 8.0 portability scanner (60s demo)`
-- Description: paste the first paragraph of `docs/DEVPOST.md` → *What it does*,
-  then the repo URL.
-- No music, no third-party logos. The file has no audio track at all.
-- After it processes, copy the watch URL.
+Published 13 Dec 2026, visibility **Publique**: <https://youtu.be/vkY-J4aOd2M>
+(1:01, no audio, checks passed, no copyright claims).
 
 ## 2. Submit on Devpost (5 min)
 
@@ -35,7 +31,7 @@ without your account is done. What is left needs your login.
 | Elevator pitch | Point it at a Linux C/C++ tree: what will not survive QNX 8.0, what replaces it, how much code is affected. Findings in shared code are scored separately from backends a port replaces. Emits the `qcc` Makefile and `.build` fragment. The reference port is built with the real SDP and booted on QNX 8.0 under QEMU. |
 | Category | **Developer Tooling & Host Tools** |
 | Built with | `node.js`, `qnx`, `c`, `cli`, `static-analysis`, `qcc` |
-| Video | the YouTube URL from step 1 |
+| Video | `https://youtu.be/vkY-J4aOd2M` |
 | Repository | `https://github.com/Astamehdi/qnxport` |
 | Try it out | `https://astamehdi.github.io/qnxport/` |
 | Thumbnail | `docs/devpost/01-thumbnail.png` |

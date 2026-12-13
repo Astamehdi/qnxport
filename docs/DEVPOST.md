@@ -175,7 +175,7 @@ mock-up.
 
 - File: `docs/demo/qnxport-demo.mp4` (3 MB)
 - Stream: <https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4>
-- YouTube: **PASTE-YOUTUBE-URL-HERE**
+- YouTube: <https://youtu.be/vkY-J4aOd2M> (public)
 
 ## Built with
 

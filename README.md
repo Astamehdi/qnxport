@@ -65,7 +65,8 @@ rewrite, and the report says so:
 
 [![qnxport report for libuv-1.48.0](docs/demo/report-libuv.png)](docs/demo/qnxport-demo.mp4)
 
-**[Watch the 60-second demo](docs/demo/qnxport-demo.mp4)** — 3 MB, no audio.
+**[Watch the 60-second demo](docs/demo/qnxport-demo.mp4)** — 3 MB, no audio —
+or [on YouTube](https://youtu.be/vkY-J4aOd2M).
 The scanner running on a real daemon, the HTML report above, then `qcc` from the
 QNX 8.0 SDP building the ported daemon, `readelf` confirming the result, and a
 close on the same binary booted on QNX. Everything on screen is real output from
