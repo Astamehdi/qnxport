@@ -13,9 +13,13 @@ engineer reading the tree for a week, or a build that fails 400 times in a row.
 
 **[Live report](https://astamehdi.github.io/qnxport/demo/libuv-1.48.0-qnxport.html)** ·
 **[60-second demo](https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4)** ·
+**[porting codelab](https://astamehdi.github.io/qnxport/codelab.html)** ·
 **[landing page](https://astamehdi.github.io/qnxport/)**
 
 ![ci](https://github.com/Astamehdi/qnxport/actions/workflows/ci.yml/badge.svg)
+
+Built with the real `qcc -Vgcc_ntox86_64` and **booted on QNX 8.0 under QEMU** —
+[build transcript](docs/qnx-build-proof.txt) · [run transcript](docs/qnx-run-proof.txt).
 
 ```
 $ qnxport libuv-1.48.0
@@ -63,8 +67,9 @@ rewrite, and the report says so:
 
 **[Watch the 60-second demo](docs/demo/qnxport-demo.mp4)** — 3 MB, no audio.
 The scanner running on a real daemon, the HTML report above, then `qcc` from the
-QNX 8.0 SDP building the ported daemon and `readelf` confirming the result.
-Everything on screen is real output from this machine.
+QNX 8.0 SDP building the ported daemon, `readelf` confirming the result, and a
+close on the same binary booted on QNX. Everything on screen is real output from
+this machine.
 
 ```sh
 git clone <this repo>
