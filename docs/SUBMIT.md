@@ -32,7 +32,7 @@ without your account is done. What is left needs your login.
 | Field | Value |
 |---|---|
 | Project name | `qnxport` |
-| Elevator pitch | Point it at a Linux C/C++ tree: what will not survive QNX 8.0, what replaces it, how much code is affected. Findings in shared code are scored separately from backends a port replaces. Emits the `qcc` Makefile and `.build` fragment. |
+| Elevator pitch | Point it at a Linux C/C++ tree: what will not survive QNX 8.0, what replaces it, how much code is affected. Findings in shared code are scored separately from backends a port replaces. Emits the `qcc` Makefile and `.build` fragment. The reference port is built with the real SDP and booted on QNX 8.0 under QEMU. |
 | Category | **Developer Tooling & Host Tools** |
 | Built with | `node.js`, `qnx`, `c`, `cli`, `static-analysis`, `qcc` |
 | Video | the YouTube URL from step 1 |

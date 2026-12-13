@@ -125,7 +125,10 @@ worse than no scanner. Most of the engineering went into not reporting things.
   The scorer is density-based, so a 214,000-line project is not punished for
   being large — redis has 43 shared hits and still lands at 85, while a
   248-line daemon with four blockers lands at 1.
-- The same daemon after porting scores 100.
+- The same daemon after porting scores 100 — and it is not a screenshot of a
+  claim: the ELF boots on a QNX 8.0 image under QEMU, accepts a TCP connection
+  through its channel, fires its timer, and shows up in `pidin`
+  (`docs/qnx-run-proof.txt`).
 - The tool found a false-positive class in itself — comments — when pointed at
   its own QNX port.
 - Every rule is documented: **34 rules, each with the QNX replacement, why the
@@ -164,8 +167,9 @@ node --test                               # 22 tests
 
 60 seconds, no narration, no music. It shows the scanner running on the Linux
 daemon, the generated HTML report for libuv, then `qcc` from the QNX 8.0 SDP
-building the ported daemon and `readelf` confirming the ELF64 target. Nothing in
-it is a mock-up.
+building the ported daemon and `readelf` confirming the ELF64 target, and closes
+on the fact that the same binary boots and runs on QNX. Nothing in it is a
+mock-up.
 
 - File: `docs/demo/qnxport-demo.mp4` (3 MB)
 - Stream: <https://astamehdi.github.io/qnxport/demo/qnxport-demo.mp4>
